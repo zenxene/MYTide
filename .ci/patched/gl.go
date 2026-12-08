@@ -1066,7 +1066,7 @@ func (r *Renderer) drawBuilt(s *scene.Scene, b *gpu.Builder, part *gpu.Part) err
 			// The effect shows what is drawn so far.
 			r.readBackdrop(uint32(fb), s.Height, b.Backdrops[bt.Backdrop-1])
 			glBindFramebuffer(glFramebuffer, uint32(fb))
-			glViewport(0, 0, int32(s.Width), int32(s.Height))
+			glViewport(0, 0, vw, vh)
 			r.bindState(s)
 			glActiveTexture(glTexture0 + 3)
 			glBindTexture(glTexture2D, r.backdrop[0].tex)
