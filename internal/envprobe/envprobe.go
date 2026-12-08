@@ -1,12 +1,18 @@
 // Package envprobe asks the framework to draw at a fraction of the window
-// before it loads, for a device whose GPU cannot fill the window at 60
-// frames a second. An experiment: the app itself has no say yet.
+// before it loads, and sends its log where adb can read it. An experiment.
 package envprobe
 
-import "os"
-
-const renderScale = "0.7"
+import (
+	"log"
+	"os"
+)
 
 func init() {
-	os.Setenv("MYGO_RENDER_SCALE", renderScale)
+	os.Setenv("MYGO_RENDER_SCALE", "0.7")
+	dir := "/data/data/app.mytide.music/files"
+	if err := os.MkdirAll(dir, 0o700); err == nil {
+		if f, err := os.OpenFile(dir+"/frames.log", os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600); err == nil {
+			log.SetOutput(f)
+		}
+	}
 }
