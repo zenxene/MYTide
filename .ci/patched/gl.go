@@ -942,6 +942,9 @@ func (r *Renderer) drawScene(s *scene.Scene, b *gpu.Builder) error {
 	}
 	glBindFramebuffer(glReadFramebuffer, r.scaleFB)
 	glBindFramebuffer(glDrawFramebuffer, 0)
+	// Probe: a red window shows whether the blit covers it all.
+	glClearColor(1, 0, 0, 1)
+	glClear(glColorBufferBit)
 	glBlitFramebuffer(0, 0, w, h, 0, 0, int32(s.Width), int32(s.Height), glColorBufferBit, glLinear)
 	glBindFramebuffer(glReadFramebuffer, 0)
 	return nil
