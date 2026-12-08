@@ -87,8 +87,14 @@ func Fragment(dst vec4, pos vec2) vec4 {
 
 var fogShader = sync.OnceValue(func() *shader.Shader { return shader.MustCompile(fogSource) })
 
-// backdropFrame is how often the fog is painted while it moves.
-const backdropFrame = time.Second / 30
+// backdropFrame is how often the fog is painted while it moves. Painting it
+// is a whole-window blit, so it is the frame budget of everything else: at
+// 30 Hz a 720x1440 phone spent 55 ms a frame waiting on the GPU.
+const backdropFrame = time.Second / 20
+
+// backdropFrameLow is that where the listener asked for less work: the fog
+// still drifts, at half of those frames.
+const backdropFrameLow = time.Second / 10
 
 // backdropFade is how long another song's backdrop takes to fade in.
 const backdropFade = 700 * time.Millisecond
@@ -145,7 +151,11 @@ func (a *app) backdrop(artFn func() *artwork, tintFn func() sty.Color) {
 		}
 		lv, live := pl.Levels()
 		moved := moving && bd.step(now, pl.Playing(), lv, live)
-		due := now.Sub(bd.at) >= backdropFrame-2*time.Millisecond
+		frame := backdropFrame
+		if a.lowOverhead() {
+			frame = backdropFrameLow
+		}
+		due := now.Sub(bd.at) >= frame-2*time.Millisecond
 		if bd.canvas == nil || changed || moved && due {
 			if bd.canvas == nil {
 				bd.canvas = ui.NewCanvas(cw, ch)
@@ -169,7 +179,7 @@ func (a *app) backdrop(artFn func() *artwork, tintFn func() sty.Color) {
 			}
 		}
 		if moved {
-			p.RepaintAfter(backdropFrame)
+			p.RepaintAfter(frame)
 		}
 	})
 	ui.Effect(func() { artFn(); tintFn(); a.settingsRev.Get(); a.ps.playing.Get(); box.Repaint() })
