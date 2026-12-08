@@ -35,32 +35,6 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
           echo "GOFLAGS=-modfile=$GITHUB_WORKSPACE/android.mod" >> "$GITHUB_ENV"
-      - name: Point Gradle at a mirror
-        shell: bash
-        # Maven Central answers 429 to shared runner IPs often enough to fail
-        # builds that are otherwise fine. Google hosts a mirror of it.
-        run: |
-          mkdir -p "$HOME/.gradle"
-          cat > "$HOME/.gradle/init.gradle" <<'EOF'
-          settingsEvaluated { settings ->
-            settings.pluginManagement.repositories {
-              maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
-              gradlePluginPortal()
-            }
-          }
-          allprojects {
-            buildscript {
-              repositories {
-                maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
-                google()
-              }
-            }
-            repositories {
-              maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
-              google()
-            }
-          }
-          EOF
       - name: Configure signing
         shell: python
         # One key for every test build, so an APK installs over the last one
