@@ -261,7 +261,7 @@ func (a *app) radioCard(lib *library) {
 	}, artFade)
 	card := ui.Box().Key("radio-card").Style(
 		sty.Height(320), sty.Radius(24), sty.Background(sty.Hex("#232328")), sty.TextColor(white),
-		sty.Shadow(sty.BoxShadow{X: 0, Y: 18, Blur: 44, Spread: -16, Color: a.pal.cardShade}),
+		sty.Shadow(sty.BoxShadow{X: 0, Y: 18, Blur: 0, Spread: -16, Color: a.pal.cardShade}),
 	)
 	card.Children(func() {
 		ui.Show(func() bool { return in.Get() < 1 }, func() {
@@ -372,7 +372,7 @@ func (a *app) radioCovers(radioTrack *ui.Memo[*music.Track]) {
 					sty.Position(sty.Absolute), sty.Top(16), sty.Left(36),
 					sty.Width(size-32), sty.Height(size-32), sty.Radius(14), sty.Opacity(0.55),
 					sty.Background(white.Alpha(0.12)),
-					sty.Shadow(sty.BoxShadow{X: 0, Y: 10, Blur: 24, Spread: -8, Color: sty.RGBA(0, 0, 0, 0.4)}),
+					sty.Shadow(sty.BoxShadow{X: 0, Y: 10, Blur: 0, Spread: -8, Color: sty.RGBA(0, 0, 0, 0.4)}),
 					sty.Pose(sty.Transform{Rotate: 6, X: 14}),
 					radioBackAnim,
 				)
@@ -383,7 +383,7 @@ func (a *app) radioCovers(radioTrack *ui.Memo[*music.Track]) {
 			sty.Position(sty.Absolute), sty.Top(0), sty.Left(0),
 			sty.Width(size), sty.Height(size), sty.Radius(16),
 			sty.Background(white.Alpha(0.12)),
-			sty.Shadow(sty.BoxShadow{X: 0, Y: 20, Blur: 44, Spread: -10, Color: sty.RGBA(0, 0, 0, 0.55)}),
+			sty.Shadow(sty.BoxShadow{X: 0, Y: 20, Blur: 0, Spread: -10, Color: sty.RGBA(0, 0, 0, 0.55)}),
 			sty.Dynamic(func() sty.Attr {
 				if radioTrack.Get() == nil || a.ps.playing.Get() {
 					return sty.Scale(1)

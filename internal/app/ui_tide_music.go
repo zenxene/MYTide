@@ -28,7 +28,7 @@ func (a *app) tideFeature(sec *music.Section, pageID string, at int, now time.Ti
 					for i := min(2, len(songs)-1); i >= 0; i-- {
 						n := i
 						size := float32(152 - 18*i)
-						ui.Box().Key(i).Style(sty.Position(sty.Absolute), sty.Right(float32(22+40*i)), sty.Top(float32(78+10*i)), sty.Width(size), sty.Height(size), sty.Radius(22), sty.Shadow(sty.BoxShadow{X: 0, Y: 12, Blur: 28, Spread: -8, Color: a.pal.cardShade})).Style(sty.Rotate(float32(-9 * i))).PassThrough(true).Children(func() { a.coverFill(songs[n].Album.ImageURL, 400, 22) })
+						ui.Box().Key(i).Style(sty.Position(sty.Absolute), sty.Right(float32(22+40*i)), sty.Top(float32(78+10*i)), sty.Width(size), sty.Height(size), sty.Radius(22), sty.Shadow(sty.BoxShadow{X: 0, Y: 12, Blur: 0, Spread: -8, Color: a.pal.cardShade})).Style(sty.Rotate(float32(-9 * i))).PassThrough(true).Children(func() { a.coverFill(songs[n].Album.ImageURL, 400, 22) })
 					}
 				}
 				ui.Column().Style(sty.Width(sty.Fill), sty.Height(sty.Fill), sty.Padding(30), sty.Gap(12)).Children(func() {

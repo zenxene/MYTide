@@ -617,10 +617,10 @@ func (a *app) pluginFrame(p palette, lib *library, enabledFn func() bool, tile, 
 		sty.Dynamic(func() sty.Attr {
 			m := marked.Get()
 			if m <= 0.001 {
-				return sty.Shadow(sty.BoxShadow{Y: 1, Blur: 2, Color: sty.RGBA(0, 0, 0, 0.03)})
+				return sty.Shadow(sty.BoxShadow{Y: 1, Blur: 0, Color: sty.RGBA(0, 0, 0, 0.03)})
 			}
 			return sty.Shadow(
-				sty.BoxShadow{Y: 1, Blur: 2, Color: sty.RGBA(0, 0, 0, 0.03)},
+				sty.BoxShadow{Y: 1, Blur: 0, Color: sty.RGBA(0, 0, 0, 0.03)},
 				sty.BoxShadow{Spread: 3 * m, Color: p.accent.Alpha(0.18 * m)},
 			)
 		}),

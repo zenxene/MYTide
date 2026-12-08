@@ -207,7 +207,7 @@ func (a *app) artistHeader(d *artistData) {
 	songs := d.page.Tracks
 	lib := a.library
 	ui.Row().Style(sty.Gap(28), sty.Align(sty.End), sty.Padding(0, 0, 8, 0)).Children(func() {
-		ui.Box().Style(sty.Width(artistPhotoSize), sty.Height(artistPhotoSize), sty.Radius(artistPhotoSize/2), sty.Shadow(sty.BoxShadow{X: 0, Y: 18, Blur: 40, Spread: -10, Color: p.cardShade})).Children(func() {
+		ui.Box().Style(sty.Width(artistPhotoSize), sty.Height(artistPhotoSize), sty.Radius(artistPhotoSize/2), sty.Shadow(sty.BoxShadow{X: 0, Y: 18, Blur: 0, Spread: -10, Color: p.cardShade})).Children(func() {
 			a.coverFill(ar.ImageURL, 600, artistPhotoSize/2)
 		})
 		ui.Column().Style(sty.Grow(1), sty.Shrink(1), sty.MinWidth(0), sty.Gap(8)).Children(func() {

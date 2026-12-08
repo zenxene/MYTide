@@ -93,7 +93,7 @@ func (a *app) featureCard(sec *music.Section, pageID string, at int, now time.Ti
 		sty.Background(deep.Get),
 		sty.Dynamic(func() sty.Attr {
 			l := lift.Get()
-			return sty.Shadow(sty.BoxShadow{X: 0, Y: 14 + 8*l, Blur: 34 + 12*l, Spread: -14, Color: a.pal.cardShade})
+			return sty.Shadow(sty.BoxShadow{X: 0, Y: 14 + 8*l, Blur: 0, Spread: -14, Color: a.pal.cardShade})
 		}),
 	).FocusRing(false).Label(sec.Title)
 	card.OnHover(func(in bool) { hovered.Set(in) })
@@ -201,7 +201,7 @@ func (a *app) dayCover(songs []music.Track, now time.Time) {
 	box := ui.Box().Style(
 		sty.Width(212), sty.Height(212), sty.Radius(14),
 		sty.Align(sty.Center), sty.Justify(sty.Center),
-		sty.Shadow(sty.BoxShadow{X: 0, Y: 18, Blur: 40, Spread: -10, Color: a.pal.cardShade}),
+		sty.Shadow(sty.BoxShadow{X: 0, Y: 18, Blur: 0, Spread: -10, Color: a.pal.cardShade}),
 	)
 	box.Draw(func(p *ui.Painter, r ui.Rect) {
 		blurred := backdrop(art.Peek())
@@ -415,7 +415,7 @@ func (a *app) dailyPlayButton(songs []music.Track, ours, playing *ui.Memo[bool])
 		sty.Background(white),
 		sty.Hover(sty.Background(sty.Hex("#f2f2f4"))),
 		sty.Pressed(sty.Scale(0.95)),
-		sty.Shadow(sty.BoxShadow{X: 0, Y: 6, Blur: 16, Spread: -6, Color: sty.RGBA(0, 0, 0, 0.35)}),
+		sty.Shadow(sty.BoxShadow{X: 0, Y: 6, Blur: 0, Spread: -6, Color: sty.RGBA(0, 0, 0, 0.35)}),
 		pillBtnTransition,
 	).Label(label)
 	b.OnHover(func(in bool) { hovered.Set(in) })
@@ -504,7 +504,7 @@ func (a *app) dailyStack(songs []music.Track, hovered *ui.Signal[bool], playing 
 				sty.Left(sleeveLeft-30*float32(i)), sty.Top((sleeveSize-size)/2),
 				sty.Width(size), sty.Height(size),
 				sty.Radius(10), sty.Opacity(1-0.12*float32(i)),
-				sty.Shadow(sty.BoxShadow{X: 0, Y: 10, Blur: 22, Spread: -6, Color: sty.RGBA(0, 0, 0, 0.45)}),
+				sty.Shadow(sty.BoxShadow{X: 0, Y: 10, Blur: 0, Spread: -6, Color: sty.RGBA(0, 0, 0, 0.45)}),
 				sty.Dynamic(func() sty.Attr {
 					if fanned.Get() {
 						return sty.Pose(sty.Transform{Rotate: -9 * float32(i), X: -10 * float32(i), Y: -2})
@@ -529,7 +529,7 @@ func (a *app) dailyStack(songs []music.Track, hovered *ui.Signal[bool], playing 
 			sty.Left(mid-recordSize/2), sty.Top((sleeveSize-recordSize)/2),
 			sty.Width(recordSize), sty.Height(recordSize),
 			sty.Radius(recordSize/2),
-			sty.Shadow(sty.BoxShadow{X: 0, Y: 8, Blur: 20, Spread: -4, Color: sty.RGBA(0, 0, 0, 0.5)}),
+			sty.Shadow(sty.BoxShadow{X: 0, Y: 8, Blur: 0, Spread: -4, Color: sty.RGBA(0, 0, 0, 0.5)}),
 			ui.LivePose(func() sty.Transform {
 				return sty.Transform{X: recordOut(out.Get())}
 			}),
@@ -551,7 +551,7 @@ func (a *app) dailyStack(songs []music.Track, hovered *ui.Signal[bool], playing 
 		sleeve := ui.Box().Key("sleeve").Style(
 			sty.Position(sty.Absolute), sty.Left(sleeveLeft), sty.Top(0),
 			sty.Width(sleeveSize), sty.Height(sleeveSize),
-			sty.Radius(12), sty.Shadow(sty.BoxShadow{X: 0, Y: 16, Blur: 30, Spread: -8, Color: sty.RGBA(0, 0, 0, 0.5)}),
+			sty.Radius(12), sty.Shadow(sty.BoxShadow{X: 0, Y: 16, Blur: 0, Spread: -8, Color: sty.RGBA(0, 0, 0, 0.5)}),
 			sty.Dynamic(func() sty.Attr {
 				f := b2f(fanned.Get())
 				return sty.Pose(sty.Transform{Rotate: -2 * f, Y: -3 * f})

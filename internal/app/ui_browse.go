@@ -113,7 +113,7 @@ func (a *app) browseHeader(page *music.Browse) {
 	// As far below as an artist's sections are, as its first title keeps
 	// none of its own.
 	ui.Row().Style(sty.Gap(28), sty.Align(sty.End), sty.Margin(0, 0, 34, 0)).Children(func() {
-		ui.Box().Style(sty.Width(artistPhotoSize), sty.Height(artistPhotoSize), sty.Radius(artistPhotoSize/2), sty.Shadow(sty.BoxShadow{X: 0, Y: 18, Blur: 40, Spread: -10, Color: p.cardShade})).Children(func() {
+		ui.Box().Style(sty.Width(artistPhotoSize), sty.Height(artistPhotoSize), sty.Radius(artistPhotoSize/2), sty.Shadow(sty.BoxShadow{X: 0, Y: 18, Blur: 0, Spread: -10, Color: p.cardShade})).Children(func() {
 			a.coverFill(page.ImageURL, 600, artistPhotoSize/2)
 		})
 		ui.Column().Style(sty.Grow(1), sty.Shrink(1), sty.MinWidth(0), sty.Gap(8)).Children(func() {

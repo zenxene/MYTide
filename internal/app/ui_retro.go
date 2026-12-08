@@ -91,7 +91,7 @@ func (a *app) turntable(artFn func() *artwork, sizeFn func() float32, tintFn fun
 		sty.Width(sty.Fill),
 		sty.Height(sty.Fill),
 		sty.Radius(func() float32 { return a.npRadius(16, sizeFn()) }),
-		sty.Shadow(sty.BoxShadow{X: 0, Y: 30, Blur: 60, Spread: -12, Color: sty.RGBA(0, 0, 0, 0.6)}),
+		sty.Shadow(sty.BoxShadow{X: 0, Y: 30, Blur: 0, Spread: -12, Color: sty.RGBA(0, 0, 0, 0.6)}),
 	)
 	ui.Effect(func() {
 		artFn()
@@ -212,7 +212,7 @@ func (a *app) cassette(tr *music.Track, artFn func() *artwork, sizeFn func() flo
 			sty.Width(func() sty.Length { return sty.Length(sizeFn()) }),
 			sty.Height(func() sty.Length { return sty.Length(sizeFn() * tapeHeight) }),
 			sty.Radius(func() float32 { return sizeFn() * tapeCorner }),
-			sty.Shadow(sty.BoxShadow{X: 0, Y: 30, Blur: 60, Spread: -12, Color: sty.RGBA(0, 0, 0, 0.6)}),
+			sty.Shadow(sty.BoxShadow{X: 0, Y: 30, Blur: 0, Spread: -12, Color: sty.RGBA(0, 0, 0, 0.6)}),
 		)
 		ui.Effect(func() {
 			artFn()

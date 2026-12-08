@@ -16,22 +16,22 @@ func readableOn(bg sty.Color) sty.Color {
 
 func shadowSoft(el ui.Element, p palette) ui.Element {
 	return el.Style(sty.Shadow(
-		sty.BoxShadow{Y: 1, Blur: 2, Color: sty.LightDark(sty.RGBA(64, 48, 20, .06), sty.RGBA(0, 0, 0, .3))},
-		sty.BoxShadow{Y: 3, Blur: 10, Color: sty.LightDark(sty.RGBA(64, 48, 20, .05), sty.RGBA(0, 0, 0, .22))},
+		sty.BoxShadow{Y: 1, Blur: 0, Color: sty.LightDark(sty.RGBA(64, 48, 20, .06), sty.RGBA(0, 0, 0, .3))},
+		sty.BoxShadow{Y: 3, Blur: 0, Color: sty.LightDark(sty.RGBA(64, 48, 20, .05), sty.RGBA(0, 0, 0, .22))},
 	))
 }
 
 func shadowLift(el ui.Element, p palette) ui.Element {
 	return el.Style(sty.Shadow(
-		sty.BoxShadow{Y: 2, Blur: 4, Color: sty.LightDark(sty.RGBA(64, 48, 20, .06), sty.RGBA(0, 0, 0, .3))},
-		sty.BoxShadow{Y: 10, Blur: 28, Color: sty.LightDark(sty.RGBA(64, 48, 20, .13), sty.RGBA(0, 0, 0, .42))},
+		sty.BoxShadow{Y: 2, Blur: 0, Color: sty.LightDark(sty.RGBA(64, 48, 20, .06), sty.RGBA(0, 0, 0, .3))},
+		sty.BoxShadow{Y: 10, Blur: 0, Color: sty.LightDark(sty.RGBA(64, 48, 20, .13), sty.RGBA(0, 0, 0, .42))},
 	))
 }
 
 func shadowFloat(el ui.Element, p palette) ui.Element {
 	return el.Style(sty.Shadow(
-		sty.BoxShadow{Y: 4, Blur: 10, Color: sty.LightDark(sty.RGBA(64, 48, 20, .08), sty.RGBA(0, 0, 0, .35))},
-		sty.BoxShadow{Y: 26, Blur: 60, Color: sty.LightDark(sty.RGBA(64, 48, 20, .24), sty.RGBA(0, 0, 0, .6))},
+		sty.BoxShadow{Y: 4, Blur: 0, Color: sty.LightDark(sty.RGBA(64, 48, 20, .08), sty.RGBA(0, 0, 0, .35))},
+		sty.BoxShadow{Y: 26, Blur: 0, Color: sty.LightDark(sty.RGBA(64, 48, 20, .24), sty.RGBA(0, 0, 0, .6))},
 	))
 }
 

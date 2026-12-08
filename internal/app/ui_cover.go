@@ -389,7 +389,7 @@ func (a *app) npCover(artFn func() *artwork, sizeFn func() float32, tintFn func(
 					box := ui.Box().Style(
 						sty.Width(sty.Fill), sty.Height(sty.Fill),
 						sty.Radius(radiusFn),
-						sty.Shadow(sty.BoxShadow{X: 0, Y: 30, Blur: 60, Spread: -12, Color: sty.RGBA(0, 0, 0, 0.55)}),
+						sty.Shadow(sty.BoxShadow{X: 0, Y: 30, Blur: 0, Spread: -12, Color: sty.RGBA(0, 0, 0, 0.55)}),
 						sty.Align(sty.Center), sty.Justify(sty.Center),
 						sty.Dynamic(func() sty.Attr {
 							if missingFn.Get() {

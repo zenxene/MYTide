@@ -260,7 +260,7 @@ func (a *app) volumeButton(color sty.Color) {
 			sty.Width(52), sty.Padding(11, 0, 12, 0),
 			sty.Radius(12), sty.Background(popColors.fill),
 			sty.BorderWidth(0.5), sty.BorderColor(popColors.edge),
-			sty.Shadow(sty.BoxShadow{X: 0, Y: 8, Blur: 24, Spread: -4, Color: sty.RGBA(0, 0, 0, 0.2)}),
+			sty.Shadow(sty.BoxShadow{X: 0, Y: 8, Blur: 0, Spread: -4, Color: sty.RGBA(0, 0, 0, 0.2)}),
 			sty.Align(sty.Center), sty.Gap(8),
 		).Label(T("Volume"))
 		panel.Draw(func(p *ui.Painter, r ui.Rect) {

@@ -235,9 +235,9 @@ func (a *app) artistCard(ar *music.Artist) {
 			sty.AspectRatio(1), sty.Radius(999),
 			sty.Dynamic(func() sty.Attr {
 				if hovered.Get() {
-					return sty.Shadow(sty.BoxShadow{X: 0, Y: 12, Blur: 28, Spread: -6, Color: p.cardShade})
+					return sty.Shadow(sty.BoxShadow{X: 0, Y: 12, Blur: 0, Spread: -6, Color: p.cardShade})
 				}
-				return sty.Shadow(sty.BoxShadow{X: 0, Y: 2, Blur: 8, Spread: -2, Color: p.cardShade})
+				return sty.Shadow(sty.BoxShadow{X: 0, Y: 2, Blur: 0, Spread: -2, Color: p.cardShade})
 			}),
 		)
 		art.Children(func() { a.coverFill(ar.ImageURL, 400, 999) })

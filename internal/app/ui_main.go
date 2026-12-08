@@ -855,7 +855,7 @@ func (a *app) sourceSwitcher() {
 			panel.Style(
 				sty.Margin(6, 0, 0, 0), sty.Padding(5), sty.Gap(1), sty.MinWidth(180), sty.MaxWidth(sidebarWidth+60),
 				sty.Radius(12), sty.Background(popColors.fill), sty.BorderWidth(0.5), sty.BorderColor(popColors.edge),
-				sty.Shadow(sty.BoxShadow{X: 0, Y: 8, Blur: 24, Spread: -4, Color: sty.RGBA(0, 0, 0, 0.2)}),
+				sty.Shadow(sty.BoxShadow{X: 0, Y: 8, Blur: 0, Spread: -4, Color: sty.RGBA(0, 0, 0, 0.2)}),
 			)
 			ui.Dynamic(func() {
 				a.libsRev.Get()

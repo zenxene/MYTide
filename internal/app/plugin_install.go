@@ -631,7 +631,7 @@ func (a *app) installDialog(p palette) {
 		panel.Style(
 			sty.Width(380), sty.Padding(24), sty.Radius(18), sty.Gap(10),
 			sty.Background(p.bg), sty.BorderWidth(1), sty.BorderColor(p.hairline),
-			sty.Shadow(sty.BoxShadow{Y: 24, Blur: 60, Spread: -12, Color: sty.RGBA(0, 0, 0, 0.4)}),
+			sty.Shadow(sty.BoxShadow{Y: 24, Blur: 0, Spread: -12, Color: sty.RGBA(0, 0, 0, 0.4)}),
 			sty.Enter(sty.Scale(0.94), sty.Opacity(0)),
 			sty.Exit(sty.Scale(0.96), sty.Opacity(0)),
 			ui.Animate(&ui.Transition{Animation: ui.Snappy, Pose: true, Opacity: true}),

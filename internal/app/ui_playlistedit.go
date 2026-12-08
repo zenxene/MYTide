@@ -452,7 +452,7 @@ func (a *app) playlistNameDialog() {
 		panel.Key("playlist-name").Style(
 			sty.Width(360), sty.Padding(24), sty.Radius(18), sty.Gap(16),
 			sty.Background(p.bg), sty.BorderWidth(1), sty.BorderColor(p.hairline),
-			sty.Shadow(sty.BoxShadow{X: 0, Y: 24, Blur: 60, Spread: -12, Color: sty.RGBA(0, 0, 0, 0.4)}),
+			sty.Shadow(sty.BoxShadow{X: 0, Y: 24, Blur: 0, Spread: -12, Color: sty.RGBA(0, 0, 0, 0.4)}),
 			dialogAnim,
 			sty.Enter(sty.Opacity(0), sty.Scale(0.94)),
 			sty.Exit(sty.Opacity(0), sty.Scale(0.96)),
@@ -506,7 +506,7 @@ func (a *app) deletePlaylistDialog() {
 		panel.Key("playlist-delete").Style(
 			sty.Width(360), sty.Padding(24), sty.Radius(18), sty.Gap(8),
 			sty.Background(p.bg), sty.BorderWidth(1), sty.BorderColor(p.hairline),
-			sty.Shadow(sty.BoxShadow{X: 0, Y: 24, Blur: 60, Spread: -12, Color: sty.RGBA(0, 0, 0, 0.4)}),
+			sty.Shadow(sty.BoxShadow{X: 0, Y: 24, Blur: 0, Spread: -12, Color: sty.RGBA(0, 0, 0, 0.4)}),
 			dialogAnim,
 			sty.Enter(sty.Opacity(0), sty.Scale(0.94)),
 			sty.Exit(sty.Opacity(0), sty.Scale(0.96)),

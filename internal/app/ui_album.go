@@ -76,7 +76,7 @@ func (a *app) albumHeader(d *albumData) {
 	al := &d.album.Album
 	tracks := d.album.Tracks
 	ui.Row().Style(sty.Gap(28), sty.Align(sty.End), sty.Padding(0, 0, 26, 0)).Children(func() {
-		ui.Box().Style(sty.Width(212), sty.Height(212), sty.Radius(14), sty.Shadow(sty.BoxShadow{X: 0, Y: 18, Blur: 40, Spread: -10, Color: p.cardShade})).Children(func() {
+		ui.Box().Style(sty.Width(212), sty.Height(212), sty.Radius(14), sty.Shadow(sty.BoxShadow{X: 0, Y: 18, Blur: 0, Spread: -10, Color: p.cardShade})).Children(func() {
 			a.coverFill(al.ImageURL, 600, 14)
 		})
 		ui.Column().Style(sty.Grow(1), sty.Shrink(1), sty.MinWidth(0), sty.Gap(8)).Children(func() {
@@ -242,12 +242,12 @@ func (a *app) albumCard(al *music.Album) {
 				if hovered.Get() {
 					return sty.Of(
 						sty.Y(-3),
-						sty.Shadow(sty.BoxShadow{X: 0, Y: 12, Blur: 28, Spread: -6, Color: p.cardShade}),
+						sty.Shadow(sty.BoxShadow{X: 0, Y: 12, Blur: 0, Spread: -6, Color: p.cardShade}),
 					)
 				}
 				return sty.Of(
 					sty.Y(0),
-					sty.Shadow(sty.BoxShadow{X: 0, Y: 2, Blur: 8, Spread: -2, Color: p.cardShade}),
+					sty.Shadow(sty.BoxShadow{X: 0, Y: 2, Blur: 0, Spread: -2, Color: p.cardShade}),
 				)
 			}),
 			cardLiftAnim,
