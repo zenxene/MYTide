@@ -67,6 +67,9 @@ func (r *windowRenderer) Render(s *scene.Scene) error {
 	start := time.Now()
 	err := r.w.Swap()
 	took := time.Since(start)
+	if len(swaps) == 0 {
+		log.Printf("mygo: swap probe active, the first swap took %.1f ms", float64(took)/1e6)
+	}
 	swaps = append(swaps, took > 40*time.Millisecond)
 	if len(swaps) > 10 {
 		swaps = swaps[len(swaps)-10:]
