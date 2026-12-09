@@ -38,6 +38,7 @@ func (a *app) mobileOverlayProgress(state *mobileOverlayMotion, open func() bool
 		}
 		if now < 0.9999 {
 			state.slideFrames++
+			log.Printf("slideframe now=%.3f frames=%d", now, state.slideFrames)
 			return
 		}
 		asked := state.slideAsked
