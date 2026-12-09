@@ -17,7 +17,6 @@ import (
 	_ "embed"
 	"fmt"
 	"image"
-	"log"
 	"os"
 	"strconv"
 	"strings"
@@ -934,7 +933,7 @@ func (r *Renderer) drawScene(s *scene.Scene, b *gpu.Builder) error {
 	}
 	r.ensureScaleTarget(w, h)
 	if r.frame%60 == 1 {
-		log.Printf("gl: scale %.2f scene %dx%d target %dx%d", k, s.Width, s.Height, w, h)
+		fmt.Printf("gl: scale %.2f scene %dx%d target %dx%d\n", k, s.Width, s.Height, w, h)
 	}
 	glBindFramebuffer(glFramebuffer, r.scaleFB)
 	r.viewScale = k

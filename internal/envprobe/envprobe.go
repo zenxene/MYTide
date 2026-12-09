@@ -13,6 +13,7 @@ func init() {
 	if err := os.MkdirAll(dir, 0o700); err == nil {
 		if f, err := os.OpenFile(dir+"/frames.log", os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600); err == nil {
 			log.SetOutput(f)
+			os.Stdout = f
 		}
 	}
 }
