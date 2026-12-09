@@ -9,6 +9,7 @@ import (
 
 func init() {
 	os.Setenv("MYGO_RENDER_SCALE", "0.7")
+	os.Setenv("MYGO_SCALE_LOG", "/data/data/app.mytide.music/files/scale.log")
 	dir := "/data/data/app.mytide.music/files"
 	if err := os.MkdirAll(dir, 0o700); err == nil {
 		if f, err := os.OpenFile(dir+"/frames.log", os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600); err == nil {

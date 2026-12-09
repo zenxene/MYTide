@@ -932,8 +932,11 @@ func (r *Renderer) drawScene(s *scene.Scene, b *gpu.Builder) error {
 		return r.drawBuilt(built, b, nil)
 	}
 	r.ensureScaleTarget(w, h)
-	if r.frame%60 == 1 {
-		fmt.Printf("gl: scale %.2f scene %dx%d target %dx%d\n", k, s.Width, s.Height, w, h)
+	if p := os.Getenv("MYGO_SCALE_LOG"); p != "" && r.frame%30 == 1 {
+		if f, err := os.OpenFile(p, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600); err == nil {
+			fmt.Fprintf(f, "scale %.2f scene %dx%d target %dx%d\n", k, s.Width, s.Height, w, h)
+			f.Close()
+		}
 	}
 	glBindFramebuffer(glFramebuffer, r.scaleFB)
 	r.viewScale = k
