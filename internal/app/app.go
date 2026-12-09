@@ -184,13 +184,16 @@ type route struct {
 // on the main thread: by the views, and by goroutines through post.
 type app struct {
 	structureRev *ui.Signal[int]
-	win          *mygo.Window
-	notch        *notch
-	tray         *mygo.Tray // the icon in the menu bar or notification area, while it shows
-	art          *artCache
-	pl           *player.Player
-	ps           playerState
-	pal          palette
+	// overlayFast: this device's slides run past their time, so they
+	// shorten; decided from its own measured slides, per device.
+	overlayFast bool
+	win         *mygo.Window
+	notch       *notch
+	tray        *mygo.Tray // the icon in the menu bar or notification area, while it shows
+	art         *artCache
+	pl          *player.Player
+	ps          playerState
+	pal         palette
 
 	pluginInventory *davsync.Inventory
 	island          *musicIsland

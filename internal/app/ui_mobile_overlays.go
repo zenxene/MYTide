@@ -16,7 +16,7 @@ import (
 // more stuttered frames it shows; a short slide shows none of them, and
 // feels snappier. The desktop keeps the long, graceful slide.
 func (a *app) overlayDuration() time.Duration {
-	if mobileShell && runtime.GOOS == "android" {
+	if mobileShell && runtime.GOOS == "android" && a.overlayFast {
 		return 140 * time.Millisecond
 	}
 	return 400 * time.Millisecond
@@ -25,6 +25,15 @@ func (a *app) overlayDuration() time.Duration {
 func (a *app) mobileOverlayProgress(state *mobileOverlayMotion, open func() bool) *ui.Animated {
 	c := ui.Current()
 	progress := ui.NewAnimated(0, ui.Animation{Duration: a.overlayDuration(), Ease: ui.EaseOut})
+	progress.Watch(func(now, _ float32) {
+		if !open() || now < 0.999 {
+			return
+		}
+		if !state.slideStart.IsZero() && time.Since(state.slideStart) > 700*time.Millisecond && runtime.GOOS == "android" {
+			a.overlayFast = true // this device missed the pace: shorten its slides
+		}
+		state.slideStart = time.Time{}
+	})
 	ui.Watch(func() struct{ open, still bool } {
 		a.settingsRev.Get()
 		return struct{ open, still bool }{open(), a.lowOverhead() || c.Preferences().ReduceMotion}
@@ -33,6 +42,11 @@ func (a *app) mobileOverlayProgress(state *mobileOverlayMotion, open func() bool
 		if v.still {
 			progress.Jump(b2f(v.open))
 		} else {
+			if v.open {
+				state.slideStart = time.Now()
+			} else {
+				state.slideStart = time.Time{}
+			}
 			progress.Animate(b2f(v.open), ui.Animation{Duration: a.overlayDuration(), Ease: ui.EaseOut})
 		}
 	})
