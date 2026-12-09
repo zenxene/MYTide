@@ -22,6 +22,13 @@ func (a *app) sideWidth() float32 {
 }
 
 func (a *app) viewBody() {
+	// Diagnostic: while the drawer is out, draw a bare page — one flat
+	// fill and nothing else — so the drawer's own frame can be weighed
+	// without the page's layers. Not a fix.
+	if a.mobileNav.Get() {
+		ui.Box().Style(sty.Background(sty.RGBA(0.06, 0.08, 0.12, 1)))
+		return
+	}
 
 	c := ui.Current()
 	c.SetThemes(appThemes())
@@ -931,5 +938,7 @@ func (a *app) view() {
 	}, func(_ struct {
 		language string
 		caps     int
-	}) { a.viewBody() })
+	}) {
+		a.viewBody()
+	})
 }
