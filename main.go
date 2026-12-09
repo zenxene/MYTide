@@ -1,6 +1,8 @@
 package main
 
 import (
+	_ "mygo-music/internal/envprobe"
+
 	"github.com/egoist/mygo"
 	"log"
 

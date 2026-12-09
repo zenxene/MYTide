@@ -225,6 +225,8 @@ func (a *app) open(r route) {
 
 // show shows the page of r.
 func (a *app) show(r route) {
+	start := time.Now()
+	defer func() { probeStep("show", start) }()
 	if r.src == "" {
 		r.src = a.route.Get().src
 	}
@@ -931,5 +933,7 @@ func (a *app) view() {
 	}, func(_ struct {
 		language string
 		caps     int
-	}) { a.viewBody() })
+	}) {
+		a.viewBody()
+	})
 }
