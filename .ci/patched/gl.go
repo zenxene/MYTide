@@ -18,7 +18,6 @@ import (
 	"fmt"
 	"image"
 	"os"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -165,7 +164,11 @@ func (r *Renderer) stepScale() {
 	}
 	ms := make([]float64, n)
 	copy(ms, r.samples[:n])
-	sort.Float64s(ms)
+	for i := 1; i < n; i++ { // insertion sort, small n
+		for j := i; j > 0 && ms[j] < ms[j-1]; j-- {
+			ms[j], ms[j-1] = ms[j-1], ms[j]
+		}
+	}
 	med := ms[n/2]
 	switch {
 	case med > 25:
