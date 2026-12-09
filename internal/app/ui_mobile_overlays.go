@@ -32,19 +32,21 @@ func (a *app) mobileOverlayProgress(state *mobileOverlayMotion, open func() bool
 	c := ui.Current()
 	progress := ui.NewAnimated(0, ui.Animation{Duration: a.overlayDuration(), Ease: ui.EaseOut})
 	ui.Watch(progress.Get, func(now, _ float32) {
-		if !open() || now < 0.999 {
+		if !open() || now < 0.98 || state.slideStart.IsZero() {
 			return
 		}
-		if !state.slideStart.IsZero() && time.Since(state.slideStart) > 350*time.Millisecond && runtime.GOOS == "android" {
-			// A slide that already ran short and still missed: this GPU
-			// cannot animate the overlay at all, so the next ones appear
-			// in one frame. A device that keeps up never sees this.
-			if a.overlayFast {
-				a.overlayInstant = true
-			}
-			a.overlayFast = true
-		}
+		late := time.Since(state.slideStart) > state.slideAsked+state.slideAsked/8
 		state.slideStart = time.Time{}
+		if !late || runtime.GOOS != "android" {
+			return
+		}
+		// The slide ran past the pace it was asked for, by an eighth:
+		// shorten it, and if even the short one missed, show the overlay
+		// in one frame. A device that keeps up never comes here.
+		if a.overlayFast {
+			a.overlayInstant = true
+		}
+		a.overlayFast = true
 	})
 	ui.Watch(func() struct{ open, still bool } {
 		a.settingsRev.Get()
