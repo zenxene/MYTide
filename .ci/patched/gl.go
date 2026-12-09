@@ -18,8 +18,10 @@ import (
 	"fmt"
 	"image"
 	"os"
+	"sort"
 	"strconv"
 	"strings"
+	"time"
 	"unsafe"
 	"weak"
 
@@ -134,6 +136,59 @@ func SetFrameScale(f float32) {
 	FrameScale = f
 }
 
+// adaptive says whether the renderer may choose the scale for itself: on
+// only where the app asks (Android), never on a desktop build.
+func adaptive() bool {
+	return os.Getenv("MYGO_ADAPTIVE_SCALE") == "1"
+}
+
+// noteFrame keeps the frame's duration and steps the scale towards a frame
+// budget: down while frames are over 25 ms, up while they are under 12.
+func (r *Renderer) noteFrame() {
+	now := time.Now()
+	if !r.lastFrame.IsZero() {
+		if d := now.Sub(r.lastFrame); d > 2*time.Millisecond && d < 200*time.Millisecond {
+			r.samples[r.samplesN%len(r.samples)] = float64(d) / float64(time.Millisecond)
+			r.samplesN++
+			if r.samplesN > len(r.samples) && r.samplesN%8 == 0 {
+				r.stepScale()
+			}
+		}
+	}
+	r.lastFrame = now
+}
+
+func (r *Renderer) stepScale() {
+	n := min(r.samplesN, len(r.samples))
+	if n < 16 {
+		return
+	}
+	ms := make([]float64, n)
+	copy(ms, r.samples[:n])
+	sort.Float64s(ms)
+	med := ms[n/2]
+	switch {
+	case med > 25:
+		SetFrameScale(max32(0.6, FrameScale*0.85))
+	case med < 12 && FrameScale < 1:
+		SetFrameScale(min32(1, FrameScale*1.1))
+	}
+}
+
+func max32(a, b float32) float32 {
+	if a > b {
+		return a
+	}
+	return b
+}
+
+func min32(a, b float32) float32 {
+	if a < b {
+		return a
+	}
+	return b
+}
+
 func (r *Renderer) scale() float32 {
 	if FrameScale > 0 && FrameScale < 1 {
 		return FrameScale
@@ -158,11 +213,16 @@ type Renderer struct {
 	scaleTex, scaleFB uint32
 	scaleW, scaleH    int32
 	viewScale         float32
-	mask              texture
-	color             texture
-	empty             uint32 // a texture to bind where there is none
-	images            map[uint64]*texture
-	frame             uint64
+	// Frame times of late, and whether the scale is still settling: a
+	// device that keeps missing the budget draws smaller until it does not.
+	lastFrame time.Time
+	samples   [48]float64
+	samplesN  int
+	mask      texture
+	color     texture
+	empty     uint32 // a texture to bind where there is none
+	images    map[uint64]*texture
+	frame     uint64
 	// canvases are the textures canvases are drawn into, and canvasTex
 	// the names of those textures.
 	canvases  map[uint64]*canvasTexture
@@ -917,6 +977,9 @@ func (r *Renderer) deleteCanvas(t *canvasTexture) {
 
 // drawScene draws s into the framebuffer bound, with b.
 func (r *Renderer) drawScene(s *scene.Scene, b *gpu.Builder) error {
+	if adaptive() {
+		r.noteFrame()
+	}
 	built, err := r.buildScene(s, b)
 	if err != nil {
 		return err
