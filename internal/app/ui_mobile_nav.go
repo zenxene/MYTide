@@ -5,6 +5,7 @@ package app
 import (
 	sty "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"time"
 	// The drawer's body is supplied by the selected source; only app utilities
 	// (search, source switcher, account, plugins, settings) stay in the shell.
 )
