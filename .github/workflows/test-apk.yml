@@ -42,7 +42,7 @@ jobs:
           cp .ci/patched/ui/gpu_android.go "$dir/ui/gpu_android.go"
           cp .ci/patched/internal/gpu/gl/egl_android.go "$dir/internal/gpu/gl/egl_android.go"
           grep -q MYGO_SLOW_GPU "$dir/ui/gpu_android.go" || { echo "swap probe missing"; exit 1; }
-          grep -q "egl swap probe" "$dir/internal/gpu/gl/egl_android.go" || { echo "egl probe missing"; exit 1; }
+          grep -q MYGO_SLOW_GPU "$dir/internal/gpu/gl/egl_android.go" || { echo "egl probe missing"; exit 1; }
       - name: Build APK
         shell: bash
         run: |
