@@ -38,6 +38,7 @@ func (a *app) mobileSheet(height func() float32, content func(*ui.Animated)) {
 		ui.Overlay(func() {
 			ui.Shortcut(0, ui.KeyEscape, a.mobileBack)
 			ui.Shortcut(0, ui.KeyBack, a.mobileBack)
+			h := func() float32 { size := c.Size().Get(); return min(size.Height*.86, height()*size.Height) }
 			back := ui.Box().Key("mytide-sheet-scrim").Style(sty.Position(sty.Absolute), sty.Top(0), sty.Bottom(0), sty.Left(0), sty.Right(0),
 				sty.Background(sty.Transparent)).Modal().OnClick(func() { m.sheetOpen.Set(false) })
 			back.Children(func() {
