@@ -77,7 +77,7 @@ func (r *windowRenderer) Render(s *scene.Scene) error {
 			slow++
 		}
 	}
-	if len(swaps) == 10 && slow >= 5 && os.Getenv("MYGO_SLOW_GPU") != "1" {
+	if len(swaps) == 10 && slow >= 3 && os.Getenv("MYGO_SLOW_GPU") != "1" {
 		os.Setenv("MYGO_SLOW_GPU", "1")
 		log.Printf("mygo: %d of the last 10 swaps past 40 ms; overlays appear at once on this device", slow)
 	}
