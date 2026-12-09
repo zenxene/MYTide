@@ -25,7 +25,7 @@ func (a *app) overlayDuration() time.Duration {
 func (a *app) mobileOverlayProgress(state *mobileOverlayMotion, open func() bool) *ui.Animated {
 	c := ui.Current()
 	progress := ui.NewAnimated(0, ui.Animation{Duration: a.overlayDuration(), Ease: ui.EaseOut})
-	progress.Watch(func(now, _ float32) {
+	ui.Watch(progress.Get, func(now, _ float32) {
 		if !open() || now < 0.999 {
 			return
 		}
