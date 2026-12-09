@@ -41,7 +41,18 @@ func (a *app) mobileSheet(height func() float32, content func(*ui.Animated)) {
 			back := ui.Box().Key("mytide-sheet-scrim").Style(sty.Position(sty.Absolute), sty.Top(0), sty.Bottom(0), sty.Left(0), sty.Right(0),
 				sty.Background(sty.Transparent)).Modal().OnClick(func() { m.sheetOpen.Set(false) })
 			back.Children(func() {
-				ui.Box().Style(sty.Position(sty.Absolute), sty.Top(func() float32 { return c.SafeArea().Get().Top }), sty.Bottom(0), sty.Left(0), sty.Right(0), sty.Background(func() sty.Color { return sty.RGBA(0, 0, 0, .52*progress.Get()) })).PassThrough(true)
+				// The scrim stops at the sheet's top edge, which the opaque
+				// sheet covers anyway: not drawing behind it halves the
+				// dimmed area.
+				ui.Box().Style(sty.Position(sty.Absolute), sty.Top(func() float32 { return c.SafeArea().Get().Top }), sty.Left(0), sty.Right(0),
+					sty.Bottom(func() float32 {
+						v := h()*progress.Get() - pull.Get()
+						if v < 0 {
+							v = 0
+						}
+						return v
+					}),
+					sty.Background(func() sty.Color { return sty.RGBA(0, 0, 0, .52*progress.Get()) })).PassThrough(true)
 				h := func() float32 { size := c.Size().Get(); return min(size.Height*.86, height()*size.Height) }
 				panel := ui.Column().Key("mytide-sheet").Style(sty.Position(sty.Absolute), sty.Bottom(0), sty.Left(0), sty.Right(0), sty.Height(h), sty.Overflow(sty.Clip),
 					sty.Background(a.pal.bg), sty.TextColor(a.pal.text), sty.Shadow(sty.BoxShadow{Y: -12, Blur: 44, Color: sty.RGBA(0, 0, 0, .28)}), sty.Radius(28, 28, 0, 0),

@@ -23,7 +23,18 @@ func (a *app) mobileNavigation() {
 				sty.Background(sty.Transparent)).Modal().OnClick(func() { a.mobileNav.Set(false) })
 			backdrop.Children(func() {
 				// The persistent status strip draws its own tint above the safe area.
-				ui.Box().Style(sty.Position(sty.Absolute), sty.Top(func() float32 { return c.SafeArea().Get().Top }), sty.Bottom(0), sty.Left(0), sty.Right(0), sty.Background(func() sty.Color { return sty.RGBA(0, 0, 0, .52*progress.Get()) })).PassThrough(true)
+				// The scrim stops at the panel's right edge: the panel is
+				// opaque, so the part behind it is never seen, and not
+				// drawing it halves the dimmed area.
+				ui.Box().Style(sty.Position(sty.Absolute), sty.Top(func() float32 { return c.SafeArea().Get().Top }), sty.Bottom(0), sty.Right(0),
+					sty.Left(func() float32 {
+						v := width()*progress.Get() + drag.Get()
+						if v < 0 {
+							v = 0
+						}
+						return v
+					}),
+					sty.Background(func() sty.Color { return sty.RGBA(0, 0, 0, .52*progress.Get()) })).PassThrough(true)
 				panel := ui.Column().Key("mobile-nav-panel").Style(sty.Position(sty.Absolute), sty.Top(func() float32 { return c.SafeArea().Get().Top }), sty.Bottom(0), sty.Left(0), sty.Width(width),
 					sty.Padding(10, 12, 4, 12), sty.PaddingBottom(func() float32 { return c.SafeArea().Get().Bottom + 4 }), sty.Background(p.sidebar), sty.TextColor(p.text), sty.Radius(0, 18, 18, 0),
 					ui.LivePose(func() sty.Transform { return sty.Transform{X: -width()*(1-progress.Get()) + drag.Get()} })).OnClick(func() {})
