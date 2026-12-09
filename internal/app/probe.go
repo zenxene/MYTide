@@ -1,7 +1,7 @@
 package app
 
 import (
-	"fmt"
+	"log"
 	"os"
 	"time"
 )
@@ -14,10 +14,7 @@ func probeStep(name string, start time.Time) {
 	if path == "" {
 		return
 	}
-	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
-	if err != nil {
-		return
-	}
-	defer f.Close()
-	fmt.Fprintf(f, "%s %s %.1fms\n", time.Now().Format("15:04:05.000"), name, float64(time.Since(start))/float64(time.Millisecond))
+	// The Go runtime on Android bridges stderr to logcat (tag GoLog), so
+	// adb can read the probe without the app being debuggable.
+	log.Printf("probe %s %.1fms", name, float64(time.Since(start))/float64(time.Millisecond))
 }
