@@ -24,9 +24,13 @@ func (a *app) mobileNavigation() {
 			backdrop.Children(func() {
 				// The persistent status strip draws its own tint above the safe area.
 				ui.Box().Style(sty.Position(sty.Absolute), sty.Top(func() float32 { return c.SafeArea().Get().Top }), sty.Bottom(0), sty.Left(0), sty.Right(0), sty.Background(func() sty.Color { return sty.RGBA(0, 0, 0, .52*progress.Get()) })).PassThrough(true)
-				panel := ui.Column().Key("mobile-nav-panel").Style(sty.Position(sty.Absolute), sty.Top(func() float32 { return c.SafeArea().Get().Top }), sty.Bottom(0), sty.Left(0), sty.Width(width),
-					sty.Padding(10, 12, 4, 12), sty.PaddingBottom(func() float32 { return c.SafeArea().Get().Bottom + 4 }), sty.Background(p.sidebar), sty.TextColor(p.text), sty.Radius(0, 18, 18, 0),
-					ui.LivePose(func() sty.Transform { return sty.Transform{X: -width()*(1-progress.Get()) + drag.Get()} })).OnClick(func() {})
+				// The panel slides by moving its own left edge, not by a
+				// transform: a transformed box leaves the cheap fill
+				// pipelines for the general shader, which costs this GPU
+				// five times the frame.
+				panel := ui.Column().Key("mobile-nav-panel").Style(sty.Position(sty.Absolute), sty.Top(func() float32 { return c.SafeArea().Get().Top }), sty.Bottom(0),
+					sty.Left(func() float32 { return -width()*(1-progress.Get()) + drag.Get() }), sty.Width(width),
+					sty.Padding(10, 12, 4, 12), sty.PaddingBottom(func() float32 { return c.SafeArea().Get().Bottom + 4 }), sty.Background(p.sidebar), sty.TextColor(p.text), sty.Radius(0, 18, 18, 0)).OnClick(func() {})
 				panel.Draggable(nil, ui.DraggableOptions{Axis: sty.Horizontal, Bounds: &ui.Rect{}, Rigid: true})
 				var start float32
 				held := false
