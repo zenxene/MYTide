@@ -5,6 +5,7 @@ package app
 import (
 	sty "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"log"
 	"runtime"
 	"time"
 )
@@ -35,17 +36,18 @@ func (a *app) mobileOverlayProgress(state *mobileOverlayMotion, open func() bool
 			return
 		}
 		late := time.Since(state.slideStart) > state.slideAsked+state.slideAsked/8
+		was := a.overlayInstant
 		state.slideStart = time.Time{}
 		if !late || runtime.GOOS != "android" {
 			return
 		}
-		// The slide ran past the pace it was asked for, by an eighth:
-		// shorten it, and if even the short one missed, show the overlay
-		// in one frame. A device that keeps up never comes here.
-		if a.overlayFast {
-			a.overlayInstant = true
+		// The slide ran past the pace it was asked for, by an eighth: this
+		// GPU cannot animate the overlay, so the next ones appear in one
+		// frame. A device that keeps up never comes here.
+		a.overlayInstant = true
+		if !was {
+			log.Printf("overlay: the slide missed its pace, the overlays appear at once from here")
 		}
-		a.overlayFast = true
 	})
 	ui.Watch(func() struct{ open, still bool } {
 		a.settingsRev.Get()
