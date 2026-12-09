@@ -16,8 +16,13 @@ import (
 // more stuttered frames it shows; a short slide shows none of them, and
 // feels snappier. The desktop keeps the long, graceful slide.
 func (a *app) overlayDuration() time.Duration {
-	if mobileShell && runtime.GOOS == "android" && a.overlayFast {
-		return 140 * time.Millisecond
+	if mobileShell && runtime.GOOS == "android" {
+		if a.overlayInstant {
+			return time.Millisecond // appear at once: one frame, no stutter
+		}
+		if a.overlayFast {
+			return 140 * time.Millisecond
+		}
 	}
 	return 400 * time.Millisecond
 }
@@ -30,7 +35,13 @@ func (a *app) mobileOverlayProgress(state *mobileOverlayMotion, open func() bool
 			return
 		}
 		if !state.slideStart.IsZero() && time.Since(state.slideStart) > 350*time.Millisecond && runtime.GOOS == "android" {
-			a.overlayFast = true // this device missed the pace: shorten its slides
+			// A slide that already ran short and still missed: this GPU
+			// cannot animate the overlay at all, so the next ones appear
+			// in one frame. A device that keeps up never sees this.
+			if a.overlayFast {
+				a.overlayInstant = true
+			}
+			a.overlayFast = true
 		}
 		state.slideStart = time.Time{}
 	})

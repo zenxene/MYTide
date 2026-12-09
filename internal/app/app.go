@@ -187,13 +187,16 @@ type app struct {
 	// overlayFast: this device's slides run past their time, so they
 	// shorten; decided from its own measured slides, per device.
 	overlayFast bool
-	win         *mygo.Window
-	notch       *notch
-	tray        *mygo.Tray // the icon in the menu bar or notification area, while it shows
-	art         *artCache
-	pl          *player.Player
-	ps          playerState
-	pal         palette
+	// overlayInstant: even the short slide missed, so overlays appear in
+	// one frame, which this GPU can always draw. Per device, as measured.
+	overlayInstant bool
+	win            *mygo.Window
+	notch          *notch
+	tray           *mygo.Tray // the icon in the menu bar or notification area, while it shows
+	art            *artCache
+	pl             *player.Player
+	ps             playerState
+	pal            palette
 
 	pluginInventory *davsync.Inventory
 	island          *musicIsland
