@@ -42,8 +42,13 @@ jobs:
           dir="$(GOFLAGS="-modfile=$GITHUB_WORKSPACE/android.mod" go list -m -f '{{.Dir}}' github.com/egoist/mygo)"
           chmod -R u+w "$dir"
           cp .ci/patched/gl.go "$dir/internal/gpu/gl/gl.go"
+          cp .ci/patched/internal/scene/scene.go "$dir/internal/scene/scene.go"
+          cp .ci/patched/ui/window.go "$dir/ui/window.go"
           go mod edit -replace "github.com/egoist/mygo=$dir"
-          grep -n 'FrameScale' "$dir/internal/gpu/gl/gl.go" | head -3
+          grep -q RenderScale "$dir/internal/scene/scene.go" || { echo "scene patch missing"; exit 1; }
+          grep -q RenderScale "$dir/internal/gpu/gl/gl.go" || { echo "gl patch missing"; exit 1; }
+          grep -q adaptRenderScale "$dir/ui/window.go" || { echo "window patch missing"; exit 1; }
+          echo "patches in place"
       - name: Build APK
         shell: bash
         run: |
