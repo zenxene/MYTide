@@ -1026,7 +1026,7 @@ func (r *Renderer) drawBuilt(s *scene.Scene, b *gpu.Builder, part *gpu.Part) err
 	glDisable(glScissorTest)
 	c := s.Clear.Premul(1)
 	glClearColor(c[0], c[1], c[2], c[3])
-	areas := []gpu.Scissor{{Right: int32(s.Width), Bottom: int32(s.Height)}}
+	areas := []gpu.Scissor{{Right: vw, Bottom: vh}}
 	if part != nil {
 		if len(part.Rects) == 0 {
 			return nil
@@ -1035,7 +1035,7 @@ func (r *Renderer) drawBuilt(s *scene.Scene, b *gpu.Builder, part *gpu.Part) err
 		glEnable(glScissorTest)
 		for _, a := range areas {
 			// GL's scissor rectangles start at the bottom.
-			glScissor(a.Left, int32(s.Height)-a.Bottom, a.Right-a.Left, a.Bottom-a.Top)
+			glScissor(a.Left, vh-a.Bottom, a.Right-a.Left, a.Bottom-a.Top)
 			glClear(glColorBufferBit)
 		}
 	} else {
@@ -1052,7 +1052,7 @@ func (r *Renderer) drawBuilt(s *scene.Scene, b *gpu.Builder, part *gpu.Part) err
 	for i, bt := range b.Batches {
 		sc := bt.Scissor
 		sc.Left, sc.Top = max(sc.Left, 0), max(sc.Top, 0)
-		sc.Right, sc.Bottom = min(sc.Right, int32(s.Width)), min(sc.Bottom, int32(s.Height))
+		sc.Right, sc.Bottom = min(sc.Right, vw), min(sc.Bottom, vh)
 		if part != nil {
 			// Where its instances draw (gpu.Builder.BoundBatches).
 			sc = b.Within(i, sc)
@@ -1116,7 +1116,7 @@ func (r *Renderer) drawBuilt(s *scene.Scene, b *gpu.Builder, part *gpu.Part) err
 		for _, a := range areas {
 			if in := sc.Intersect(a); !in.Empty() {
 				// GL's scissor rectangles start at the bottom.
-				glScissor(in.Left, int32(s.Height)-in.Bottom, in.Right-in.Left, in.Bottom-in.Top)
+				glScissor(in.Left, vh-in.Bottom, in.Right-in.Left, in.Bottom-in.Top)
 				glDrawArraysInstanced(glTriangleStrip, 0, 4, int32(bt.Count))
 			}
 		}
