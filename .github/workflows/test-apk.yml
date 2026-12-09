@@ -33,7 +33,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
           echo "GOFLAGS=-modfile=$GITHUB_WORKSPACE/android.mod" >> "$GITHUB_ENV"
-      - name: Pin the swap probe
+      - name: Pin the class shaders and the swap probe
         shell: bash
         run: |
           GOFLAGS="-modfile=$GITHUB_WORKSPACE/android.mod" go mod download github.com/egoist/mygo
@@ -41,8 +41,14 @@ jobs:
           chmod -R u+w "$dir"
           cp .ci/patched/ui/gpu_android.go "$dir/ui/gpu_android.go"
           cp .ci/patched/internal/gpu/gl/egl_android.go "$dir/internal/gpu/gl/egl_android.go"
+          cp .ci/patched/internal/gpu/gl/gl.go "$dir/internal/gpu/gl/gl.go"
+          cp .ci/patched/internal/gpu/gl/shader.glsl "$dir/internal/gpu/gl/shader.glsl"
+          cp .ci/patched/internal/gpu/gl/specialize_android.go "$dir/internal/gpu/gl/specialize_android.go"
+          cp .ci/patched/internal/gpu/gl/specialize_other.go "$dir/internal/gpu/gl/specialize_other.go"
           grep -q MYGO_SLOW_GPU "$dir/ui/gpu_android.go" || { echo "swap probe missing"; exit 1; }
-          grep -q MYGO_SLOW_GPU "$dir/internal/gpu/gl/egl_android.go" || { echo "egl probe missing"; exit 1; }
+          grep -q specializeClasses "$dir/internal/gpu/gl/gl.go" || { echo "class shaders missing"; exit 1; }
+          grep -qF "defined(PLAIN)" "$dir/internal/gpu/gl/shader.glsl" || { echo "class shader paths missing"; exit 1; }
+          grep -q "classProgram" "$dir/internal/gpu/gl/gl.go" || { echo "class programs not drawn"; exit 1; }
       - name: Build APK
         shell: bash
         run: |
