@@ -1,0 +1,63 @@
+name: Test APK
+
+# Builds an installable APK from any branch, signed with the debug key, for
+# side-loading onto a device to measure. Not a release: no signing secrets,
+# no tags, no upload anywhere but the run's artifacts.
+on:
+  push:
+    branches: [ci/test-apk, fix/backdrop-frame, exp/swap-split]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            android.sum
+            internal/androidhelpers/go.sum
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Prepare Android SDK
+        shell: bash
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+          echo "GOFLAGS=-modfile=$GITHUB_WORKSPACE/android.mod" >> "$GITHUB_ENV"
+      - name: Pin the swap probe
+        shell: bash
+        run: |
+          GOFLAGS="-modfile=$GITHUB_WORKSPACE/android.mod" go mod download github.com/egoist/mygo
+          dir="$(GOFLAGS="-modfile=$GITHUB_WORKSPACE/android.mod" go list -m -f '{{.Dir}}' github.com/egoist/mygo)"
+          chmod -R u+w "$dir"
+          cp .ci/patched/ui/gpu_android.go "$dir/ui/gpu_android.go"
+          grep -q MYGO_SWAP_LOG "$dir/ui/gpu_android.go" || { echo "swap probe missing"; exit 1; }
+      - name: Build APK
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            if go tool mygo build -debug -platform android/arm64 2>&1 | tee build.log; then
+              break
+            fi
+            if [[ "$attempt" == 3 ]] || ! grep -Eq 'status code 429|Too Many Requests' build.log; then
+              exit 1
+            fi
+            echo "Dependency server rate limited the build; retrying after $((attempt * 20)) seconds."
+            sleep "$((attempt * 20))"
+          done
+          ls -l build/android/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mytide-test-apk
+          path: build/android/*.apk
+          if-no-files-found: error
+          retention-days: 7
