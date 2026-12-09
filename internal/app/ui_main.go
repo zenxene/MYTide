@@ -22,6 +22,8 @@ func (a *app) sideWidth() float32 {
 }
 
 func (a *app) viewBody() {
+	start := time.Now()
+	defer func() { probeStep("viewBody", start) }()
 
 	c := ui.Current()
 	c.SetThemes(appThemes())
@@ -931,5 +933,7 @@ func (a *app) view() {
 	}, func(_ struct {
 		language string
 		caps     int
-	}) { a.viewBody() })
+	}) {
+		a.viewBody()
+	})
 }

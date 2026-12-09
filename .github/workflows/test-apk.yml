@@ -37,7 +37,7 @@ jobs:
         shell: bash
         run: |
           for attempt in 1 2 3; do
-            if go tool mygo build -platform android/arm64 2>&1 | tee build.log; then
+            if go tool mygo build -debug -platform android/arm64 2>&1 | tee build.log; then
               break
             fi
             if [[ "$attempt" == 3 ]] || ! grep -Eq 'status code 429|Too Many Requests' build.log; then
