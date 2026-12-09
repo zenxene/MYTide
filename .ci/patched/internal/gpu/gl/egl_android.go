@@ -3,7 +3,7 @@ package gl
 import (
 	"errors"
 	"fmt"
-	"log"
+	"os"
 
 	"github.com/ebitengine/purego"
 )
@@ -145,7 +145,7 @@ func (w *Window) MakeCurrent() bool {
 func (w *Window) Swap() error {
 	if !swapProbeDone {
 		swapProbeDone = true
-		log.Printf("mygo: egl swap probe active")
+		fmt.Fprintf(os.Stderr, "mygo: egl swap probe active\n")
 	}
 	if eglSwapBuffers(w.display, w.surface) == 0 {
 		return fmt.Errorf("gl: EGL cannot show the frame (%#x)", eglGetError())
