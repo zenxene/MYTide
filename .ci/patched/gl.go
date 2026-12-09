@@ -120,6 +120,15 @@ type canvasTexture struct {
 // Renderer draws scenes into the framebuffer bound when Render is called,
 // with the GL context that was current when New was called. All its
 // methods must be called with that context current.
+// scale is the fraction of the window this frame is drawn at, 1 meaning
+// all of it: the scene carries what the ui layer chose.
+func (r *Renderer) scale(s *scene.Scene) float32 {
+	if s.RenderScale > 0 && s.RenderScale < 1 {
+		return s.RenderScale
+	}
+	return 1
+}
+
 type Renderer struct {
 	context uintptr // GDK's, to tell when the area's context changes
 	es      bool
