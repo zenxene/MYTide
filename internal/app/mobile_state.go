@@ -35,9 +35,11 @@ type mobileOverlayMotion struct {
 	at             time.Time
 	pull           float32
 	value          *ui.Signal[float32]
-	// slideStart times one slide: a device that cannot keep the asked
-	// pace flips the overlays to their short slide for itself.
+	// slideStart times one slide, slideAsked holds the pace it was
+	// asked for: a device that runs past its own pace (by an eighth)
+	// shortens its slides, then shows them at once.
 	slideStart time.Time
+	slideAsked time.Duration
 }
 
 func (m *mobileUI) init() {

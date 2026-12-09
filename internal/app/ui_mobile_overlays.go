@@ -53,6 +53,7 @@ func (a *app) mobileOverlayProgress(state *mobileOverlayMotion, open func() bool
 		if v.still {
 			progress.Jump(b2f(v.open))
 		} else {
+			state.slideAsked = a.overlayDuration()
 			if v.open {
 				state.slideStart = time.Now()
 			} else {
