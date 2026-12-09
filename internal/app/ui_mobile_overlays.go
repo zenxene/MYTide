@@ -29,7 +29,7 @@ func (a *app) mobileOverlayProgress(state *mobileOverlayMotion, open func() bool
 		if !open() || now < 0.999 {
 			return
 		}
-		if !state.slideStart.IsZero() && time.Since(state.slideStart) > 700*time.Millisecond && runtime.GOOS == "android" {
+		if !state.slideStart.IsZero() && time.Since(state.slideStart) > 350*time.Millisecond && runtime.GOOS == "android" {
 			a.overlayFast = true // this device missed the pace: shorten its slides
 		}
 		state.slideStart = time.Time{}
