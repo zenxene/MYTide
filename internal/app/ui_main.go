@@ -26,7 +26,7 @@ func (a *app) viewBody() {
 	// fill and nothing else — so the drawer's own frame can be weighed
 	// without the page's layers. Not a fix.
 	if a.mobileNav.Get() {
-		ui.Box().Style(sty.Background(sty.RGBA(0.06, 0.08, 0.12, 1)))
+		ui.Box().Style(sty.Background(sty.RGB(6, 8, 12)))
 		return
 	}
 
