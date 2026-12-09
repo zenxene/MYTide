@@ -43,8 +43,7 @@ jobs:
           cp .ci/patched/internal/gpu/gl/egl_android.go "$dir/internal/gpu/gl/egl_android.go"
           cp .ci/patched/internal/gpu/gl/gl.go "$dir/internal/gpu/gl/gl.go"
           cp .ci/patched/internal/gpu/gl/shader.glsl "$dir/internal/gpu/gl/shader.glsl"
-          cp .ci/patched/internal/gpu/gl/specialize_android.go "$dir/internal/gpu/gl/specialize_android.go"
-          cp .ci/patched/internal/gpu/gl/specialize_other.go "$dir/internal/gpu/gl/specialize_other.go"
+          ls -l "$dir/internal/gpu/gl/"
           grep -q MYGO_SLOW_GPU "$dir/ui/gpu_android.go" || { echo "swap probe missing"; exit 1; }
           grep -q specializeClasses "$dir/internal/gpu/gl/gl.go" || { echo "class shaders missing"; exit 1; }
           grep -qF "defined(PLAIN)" "$dir/internal/gpu/gl/shader.glsl" || { echo "class shader paths missing"; exit 1; }
