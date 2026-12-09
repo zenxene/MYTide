@@ -18,9 +18,7 @@ import (
 	"fmt"
 	"image"
 	"os"
-	"strconv"
 	"strings"
-	"time"
 	"unsafe"
 	"weak"
 
@@ -122,83 +120,6 @@ type canvasTexture struct {
 // Renderer draws scenes into the framebuffer bound when Render is called,
 // with the GL context that was current when New was called. All its
 // methods must be called with that context current.
-// FrameScale draws a frame at this fraction of the window and scales it up,
-// 1 (or 0) meaning the window's own pixels. For devices whose GPU cannot
-// fill the window fast enough; nothing is drawn differently at 1.
-var FrameScale float32 = 1
-
-// SetFrameScale sets FrameScale, ignoring values outside (0, 1].
-func SetFrameScale(f float32) {
-	if f <= 0 || f > 1 {
-		f = 1
-	}
-	FrameScale = f
-}
-
-// adaptive says whether the renderer may choose the scale for itself: on
-// only where the app asks (Android), never on a desktop build.
-func adaptive() bool {
-	return os.Getenv("MYGO_ADAPTIVE_SCALE") == "1"
-}
-
-// noteFrame keeps the frame's duration and steps the scale towards a frame
-// budget: down while frames are over 25 ms, up while they are under 12.
-func (r *Renderer) noteFrame() {
-	now := time.Now()
-	if !r.lastFrame.IsZero() {
-		if d := now.Sub(r.lastFrame); d > 2*time.Millisecond && d < 200*time.Millisecond {
-			r.samples[r.samplesN%len(r.samples)] = float64(d) / float64(time.Millisecond)
-			r.samplesN++
-			if r.samplesN > len(r.samples) && r.samplesN%8 == 0 {
-				r.stepScale()
-			}
-		}
-	}
-	r.lastFrame = now
-}
-
-func (r *Renderer) stepScale() {
-	n := min(r.samplesN, len(r.samples))
-	if n < 16 {
-		return
-	}
-	ms := make([]float64, n)
-	copy(ms, r.samples[:n])
-	for i := 1; i < n; i++ { // insertion sort, small n
-		for j := i; j > 0 && ms[j] < ms[j-1]; j-- {
-			ms[j], ms[j-1] = ms[j-1], ms[j]
-		}
-	}
-	med := ms[n/2]
-	switch {
-	case med > 25:
-		SetFrameScale(max32(0.6, FrameScale*0.85))
-	case med < 12 && FrameScale < 1:
-		SetFrameScale(min32(1, FrameScale*1.1))
-	}
-}
-
-func max32(a, b float32) float32 {
-	if a > b {
-		return a
-	}
-	return b
-}
-
-func min32(a, b float32) float32 {
-	if a < b {
-		return a
-	}
-	return b
-}
-
-func (r *Renderer) scale() float32 {
-	if FrameScale > 0 && FrameScale < 1 {
-		return FrameScale
-	}
-	return 1
-}
-
 type Renderer struct {
 	context uintptr // GDK's, to tell when the area's context changes
 	es      bool
@@ -216,16 +137,11 @@ type Renderer struct {
 	scaleTex, scaleFB uint32
 	scaleW, scaleH    int32
 	viewScale         float32
-	// Frame times of late, and whether the scale is still settling: a
-	// device that keeps missing the budget draws smaller until it does not.
-	lastFrame time.Time
-	samples   [48]float64
-	samplesN  int
-	mask      texture
-	color     texture
-	empty     uint32 // a texture to bind where there is none
-	images    map[uint64]*texture
-	frame     uint64
+	mask              texture
+	color             texture
+	empty             uint32 // a texture to bind where there is none
+	images            map[uint64]*texture
+	frame             uint64
 	// canvases are the textures canvases are drawn into, and canvasTex
 	// the names of those textures.
 	canvases  map[uint64]*canvasTexture
@@ -807,7 +723,7 @@ func (r *Renderer) draw(s *scene.Scene) error {
 // drawFrame draws the frame s into the framebuffer bound, only where it
 // changed since the last frame drawn when it holds that one (Partial).
 func (r *Renderer) drawFrame(s *scene.Scene) error {
-	if r.scale() < 1 {
+	if r.scale(s) < 1 {
 		// A scaled frame is drawn whole: damage rectangles are in the
 		// window's pixels and would be wrong in the smaller target.
 		r.redrew = redrewWhole
@@ -980,14 +896,11 @@ func (r *Renderer) deleteCanvas(t *canvasTexture) {
 
 // drawScene draws s into the framebuffer bound, with b.
 func (r *Renderer) drawScene(s *scene.Scene, b *gpu.Builder) error {
-	if adaptive() {
-		r.noteFrame()
-	}
 	built, err := r.buildScene(s, b)
 	if err != nil {
 		return err
 	}
-	k := r.scale()
+	k := r.scale(s)
 	if k >= 1 {
 		r.viewScale = 0
 		return r.drawBuilt(built, b, nil)
@@ -1616,15 +1529,4 @@ func meets(sc gpu.Scissor, areas []gpu.Scissor) bool {
 		}
 	}
 	return false
-}
-
-// MYGO_RENDER_SCALE draws frames at this fraction of the window and blits
-// them up: for a GPU that cannot fill the window fast enough. 1, unset or
-// anything outside (0, 1] draws at the window's own pixels.
-func init() {
-	if v := os.Getenv("MYGO_RENDER_SCALE"); v != "" {
-		if f, err := strconv.ParseFloat(v, 32); err == nil {
-			SetFrameScale(float32(f))
-		}
-	}
 }
