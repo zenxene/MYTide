@@ -87,8 +87,12 @@ func Fragment(dst vec4, pos vec2) vec4 {
 
 var fogShader = sync.OnceValue(func() *shader.Shader { return shader.MustCompile(fogSource) })
 
-// backdropFrame is how often the fog is painted while it moves.
-const backdropFrame = time.Second / 30
+// backdropFrame is how often the fog is painted while it moves. Each
+// paint is a shader over the whole canvas plus a blit over the window, and
+// on a mid-range phone that cost is the frame budget of everything else:
+// at 30 Hz the whole app sat at 20 frames a second. The drift is slow
+// enough that 12 Hz looks the same.
+const backdropFrame = time.Second / 12
 
 // backdropFade is how long another song's backdrop takes to fade in.
 const backdropFade = 700 * time.Millisecond
@@ -157,7 +161,13 @@ func (a *app) backdrop(artFn func() *artwork, tintFn func() sty.Color) {
 				style.draw(cp, box, tint, float32(bd.drift), bass, bd.level.group(6, 16), bd.level.group(16, player.Bands))
 			})
 		}
-		p.Image(bd.canvas.Bitmap(), r, ui.FillBox)
+		// Diagnostic: while the drawer is out, skip the backdrop blit, to
+		// weigh what it costs a frame of its animation.
+		if !a.mobileNav.Get() {
+			p.Image(bd.canvas.Bitmap(), r, ui.FillBox)
+		} else {
+			p.Fill(r, sty.RGB(12, 14, 22), 0)
+		}
 		if bd.before != nil {
 			if k := float32(now.Sub(bd.fadeAt)) / float32(backdropFade); k < 1 {
 				// Eased out, as it fades.
