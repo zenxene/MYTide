@@ -59,26 +59,32 @@ func (r *windowRenderer) Render(s *scene.Scene) error {
 	// A probe, where MYGO_SWAP_LOG names a file: how long the swap takes,
 	// which is where the GPU's fence and the buffer queue wait, apart
 	// from everything else the frame costs. Temporary, measurement only.
-	// The device's own verdict: three swaps in a row past 40 ms mean the
-	// GPU cannot draw the window at animation pace (a healthy one keeps
-	// every swap inside the vsync), so MYGO_SLOW_GPU asks the app to show
-	// overlays in one frame.
+	// The device's own verdict: of the last ten swaps, five or more past
+	// 40 ms mean the GPU cannot keep the animation pace (a healthy one
+	// keeps every swap inside the vsync), so MYGO_SLOW_GPU asks the app
+	// to show overlays in one frame. A stray fast swap does not reset
+	// the count: the wait comes and goes with the vsync.
 	start := time.Now()
 	err := r.w.Swap()
 	took := time.Since(start)
-	if took > 40*time.Millisecond {
-		slow++
-		if slow == 3 && os.Getenv("MYGO_SLOW_GPU") != "1" {
-			os.Setenv("MYGO_SLOW_GPU", "1")
-			log.Printf("mygo: 3 swaps past 40 ms in a row; overlays appear at once on this device")
+	swaps = append(swaps, took > 40*time.Millisecond)
+	if len(swaps) > 10 {
+		swaps = swaps[len(swaps)-10:]
+	}
+	slow := 0
+	for _, s := range swaps {
+		if s {
+			slow++
 		}
-	} else {
-		slow = 0
+	}
+	if len(swaps) == 10 && slow >= 5 && os.Getenv("MYGO_SLOW_GPU") != "1" {
+		os.Setenv("MYGO_SLOW_GPU", "1")
+		log.Printf("mygo: %d of the last 10 swaps past 40 ms; overlays appear at once on this device", slow)
 	}
 	return err
 }
 
-var slow int
+var swaps []bool
 
 func (r *windowRenderer) Release() {
 	r.w.MakeCurrent()
