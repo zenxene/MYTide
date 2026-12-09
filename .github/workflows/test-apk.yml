@@ -33,6 +33,14 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
           echo "GOFLAGS=-modfile=$GITHUB_WORKSPACE/android.mod" >> "$GITHUB_ENV"
+      - name: Pin the swap probe
+        shell: bash
+        run: |
+          GOFLAGS="-modfile=$GITHUB_WORKSPACE/android.mod" go mod download github.com/egoist/mygo
+          dir="$(GOFLAGS="-modfile=$GITHUB_WORKSPACE/android.mod" go list -m -f '{{.Dir}}' github.com/egoist/mygo)"
+          chmod -R u+w "$dir"
+          cp .ci/patched/ui/gpu_android.go "$dir/ui/gpu_android.go"
+          grep -q MYGO_SLOW_GPU "$dir/ui/gpu_android.go" || { echo "swap probe missing"; exit 1; }
       - name: Build APK
         shell: bash
         run: |
