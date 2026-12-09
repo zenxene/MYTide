@@ -507,6 +507,8 @@ func (a *app) paneTabs() {
 // choosePane shows pane i in Now Playing, remembering lyrics or the stage,
 // whichever was chosen, for the next song.
 func (a *app) choosePane(i int) {
+	start := time.Now()
+	defer func() { probeStep("choosePane", start) }()
 	if a.lowOverhead() && i == paneStage {
 		return
 	}

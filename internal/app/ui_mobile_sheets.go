@@ -17,6 +17,8 @@ func (a *app) mobileOpen(kind string) {
 	mobileHaptic()
 	a.mobile.sheet = kind
 	bump(a.mobile.sheetRev)
+	start := time.Now()
+	defer func() { probeStep("openSheet", start) }()
 	a.mobile.sheetOpen.Set(true)
 	a.mobileNav.Set(false)
 	a.queueOpen.Set(false)
