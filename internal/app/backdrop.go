@@ -87,8 +87,12 @@ func Fragment(dst vec4, pos vec2) vec4 {
 
 var fogShader = sync.OnceValue(func() *shader.Shader { return shader.MustCompile(fogSource) })
 
-// backdropFrame is how often the fog is painted while it moves.
-const backdropFrame = time.Second / 30
+// backdropFrame is how often the fog is painted while it moves. Each
+// paint is a shader over the whole canvas plus a blit over the window, and
+// on a mid-range phone that cost is the frame budget of everything else:
+// at 30 Hz the whole app sat at 20 frames a second. The drift is slow
+// enough that 12 Hz looks the same.
+const backdropFrame = time.Second / 12
 
 // backdropFade is how long another song's backdrop takes to fade in.
 const backdropFade = 700 * time.Millisecond
