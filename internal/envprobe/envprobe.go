@@ -5,5 +5,6 @@ package envprobe
 import "os"
 
 func init() {
-	os.Setenv("MYTIDE_PROBE", "/data/data/app.mytide.music/files/stall.log")
+	os.Setenv("MYTIDE_PROBE", "1")
+	os.Setenv("MYGO_FRAME_STATS", "all")
 }
