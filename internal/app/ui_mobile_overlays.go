@@ -61,6 +61,8 @@ func (a *app) mobileSheet(height func() float32, content func(*ui.Animated)) {
 	pull := ui.NewAnimated(0, ui.Animation{Duration: a.overlayDuration() * 3 / 4})
 	m.sheetMotion.pull = 0
 	ui.Show(func() bool { return m.sheetOpen.Get() || progress.Get() > 0 }, func() {
+		start := time.Now()
+		defer func() { probeStep("sheetShow", start) }()
 		ui.Overlay(func() {
 			ui.Shortcut(0, ui.KeyEscape, a.mobileBack)
 			ui.Shortcut(0, ui.KeyBack, a.mobileBack)

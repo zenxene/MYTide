@@ -16,6 +16,8 @@ func (a *app) mobileNavigation() {
 	width := func() float32 { return min(c.Size().Get().Width*.84, 344) }
 	drag := ui.NewSignal(float32(0))
 	ui.Show(func() bool { return a.mobileNav.Get() || progress.Get() > 0 }, func() {
+		start := time.Now()
+		defer func() { probeStep("navShow", start) }()
 		ui.Overlay(func() {
 			ui.Shortcut(0, ui.KeyEscape, a.mobileBack)
 			ui.Shortcut(0, ui.KeyBack, a.mobileBack)
