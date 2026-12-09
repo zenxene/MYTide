@@ -3,6 +3,7 @@ package gl
 import (
 	"errors"
 	"fmt"
+	"log"
 
 	"github.com/ebitengine/purego"
 )
