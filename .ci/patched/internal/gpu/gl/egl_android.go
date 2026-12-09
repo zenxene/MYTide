@@ -3,7 +3,6 @@ package gl
 import (
 	"errors"
 	"fmt"
-	"os"
 
 	"github.com/ebitengine/purego"
 )
@@ -143,43 +142,11 @@ func (w *Window) MakeCurrent() bool {
 
 // Swap shows the frame drawn into the surface.
 func (w *Window) Swap() error {
-	// The device's own verdict, written where the app and adb can read
-	// it: of the swaps so far, if two thirds ran past 40 ms, the GPU
-	// cannot animate, and MYGO_SLOW_GPU asks the app to show overlays in
-	// one frame.
-	start := time.Now()
-	err0 := eglSwapBuffers(w.display, w.surface)
-	took := time.Since(start)
-	probeCount++
-	if took > 40*time.Millisecond {
-		probeSlow++
-	}
-	if probeCount%10 == 0 && probePath != "" {
-		verdict := probeSlow*3 >= probeCount*2 && probeCount >= 20
-		os.WriteFile(probePath, []byte(fmt.Sprintf("count %d slow %d last %.1f verdict %v\n", probeCount, probeSlow, float64(took)/1e6, verdict)), 0o644)
-		if verdict && !swapProbeDone {
-			swapProbeDone = true
-			os.Setenv("MYGO_SLOW_GPU", "1")
-			os.WriteFile(probePath, []byte(fmt.Sprintf("VERDICT: %d of %d swaps past 40 ms; overlays appear at once\n", probeSlow, probeCount)), 0o644)
-		}
-	}
-	if err0 == 0 {
+	if eglSwapBuffers(w.display, w.surface) == 0 {
 		return fmt.Errorf("gl: EGL cannot show the frame (%#x)", eglGetError())
 	}
 	return nil
 }
-
-var (
-	swapProbeDone bool
-	probeCount    int
-	probeSlow     int
-	probePath     string
-)
-
-func init() { probePath = os.Getenv("MYGO_EGL_LOG") }
-
-// ProbePath names the file the swap probe writes (the app sets it).
-func ProbePath(path string) { probePath = path }
 
 // Release lets go of the surface and the context; the ANativeWindow stays
 // its owner's.
@@ -196,5 +163,3 @@ func (w *Window) Release() {
 	}
 	*w = Window{}
 }
-
-var swapProbeDone bool
