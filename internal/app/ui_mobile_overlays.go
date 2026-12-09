@@ -6,6 +6,7 @@ import (
 	sty "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"log"
+	"os"
 	"runtime"
 	"time"
 )
@@ -17,10 +18,11 @@ import (
 // more stuttered frames it shows; a short slide shows none of them, and
 // feels snappier. The desktop keeps the long, graceful slide.
 func (a *app) overlayDuration() time.Duration {
-	if mobileShell && runtime.GOOS == "android" {
-		if a.overlayInstant {
-			return time.Millisecond // appear at once: one frame, no stutter
-		}
+	// MYGO_SLOW_GPU is set by the renderer itself, from its own measured
+	// swaps: a GPU that cannot draw a window in 40 ms cannot animate an
+	// overlay, so the overlays appear in one frame on that device alone.
+	if mobileShell && runtime.GOOS == "android" && os.Getenv("MYGO_SLOW_GPU") == "1" {
+		return time.Millisecond // appear at once: one frame, no stutter
 	}
 	return 400 * time.Millisecond
 }
@@ -28,49 +30,6 @@ func (a *app) overlayDuration() time.Duration {
 func (a *app) mobileOverlayProgress(state *mobileOverlayMotion, open func() bool) *ui.Animated {
 	c := ui.Current()
 	progress := ui.NewAnimated(0, ui.Animation{Duration: a.overlayDuration(), Ease: ui.EaseOut})
-	// Count the frames one slide drew: the timeline always runs its
-	// duration in wall time, so the jank is in the frame count, not the
-	// clock. Fewer than one frame per 40 ms means the device cannot
-	// animate here, and the next overlays appear in one frame.
-	ui.Watch(progress.Get, func(now, _ float32) {
-		if !open() || state.slideStart.IsZero() {
-			return
-		}
-		if now < 0.9999 {
-			state.slideFrames++
-			log.Printf("slideframe now=%.3f frames=%d", now, state.slideFrames)
-			return
-		}
-		asked := state.slideAsked
-		frames := state.slideFrames
-		state.slideStart = time.Time{}
-		state.slideFrames = 0
-		if asked <= 0 || runtime.GOOS != "android" {
-			return
-		}
-		if float64(frames)*40.0 < float64(asked)/1e6 {
-			a.overlayInstant = true
-			log.Printf("overlay: the slide drew %d frames in %.0f ms, the overlays appear at once from here", frames, float64(asked)/1e6)
-		}
-	})
-	ui.Watch(func() struct{ open, still bool } {
-		a.settingsRev.Get()
-		return struct{ open, still bool }{open(), a.lowOverhead() || c.Preferences().ReduceMotion}
-	}, func(v, _ struct{ open, still bool }) {
-		state.open = v.open
-		if v.still {
-			progress.Jump(b2f(v.open))
-		} else {
-			state.slideAsked = a.overlayDuration()
-			if v.open {
-				state.slideStart = time.Now()
-			} else {
-				state.slideStart = time.Time{}
-			}
-			progress.Animate(b2f(v.open), ui.Animation{Duration: a.overlayDuration(), Ease: ui.EaseOut})
-		}
-	})
-	ui.Watch(progress.Get, func(v, _ float32) { state.progress = v; state.value.Set(v) })
 	return progress
 }
 
