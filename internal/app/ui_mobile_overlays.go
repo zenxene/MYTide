@@ -5,7 +5,6 @@ package app
 import (
 	sty "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"log"
 	"runtime"
 	"time"
 )
