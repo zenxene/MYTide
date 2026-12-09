@@ -186,7 +186,6 @@ type app struct {
 	structureRev *ui.Signal[int]
 	// overlayFast: this device's slides run past their time, so they
 	// shorten; decided from its own measured slides, per device.
-	overlayFast bool
 	// overlayInstant: even the short slide missed, so overlays appear in
 	// one frame, which this GPU can always draw. Per device, as measured.
 	overlayInstant bool

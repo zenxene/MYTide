@@ -21,9 +21,6 @@ func (a *app) overlayDuration() time.Duration {
 		if a.overlayInstant {
 			return time.Millisecond // appear at once: one frame, no stutter
 		}
-		if a.overlayFast {
-			return 140 * time.Millisecond
-		}
 	}
 	return 400 * time.Millisecond
 }
@@ -31,22 +28,28 @@ func (a *app) overlayDuration() time.Duration {
 func (a *app) mobileOverlayProgress(state *mobileOverlayMotion, open func() bool) *ui.Animated {
 	c := ui.Current()
 	progress := ui.NewAnimated(0, ui.Animation{Duration: a.overlayDuration(), Ease: ui.EaseOut})
+	// Count the frames one slide drew: the timeline always runs its
+	// duration in wall time, so the jank is in the frame count, not the
+	// clock. Fewer than one frame per 40 ms means the device cannot
+	// animate here, and the next overlays appear in one frame.
 	ui.Watch(progress.Get, func(now, _ float32) {
-		if !open() || now < 0.98 || state.slideStart.IsZero() {
+		if !open() || state.slideStart.IsZero() {
 			return
 		}
-		late := time.Since(state.slideStart) > state.slideAsked+state.slideAsked/8
-		was := a.overlayInstant
+		if now < 0.9999 {
+			state.slideFrames++
+			return
+		}
+		asked := state.slideAsked
+		frames := state.slideFrames
 		state.slideStart = time.Time{}
-		if !late || runtime.GOOS != "android" {
+		state.slideFrames = 0
+		if asked <= 0 || runtime.GOOS != "android" {
 			return
 		}
-		// The slide ran past the pace it was asked for, by an eighth: this
-		// GPU cannot animate the overlay, so the next ones appear in one
-		// frame. A device that keeps up never comes here.
-		a.overlayInstant = true
-		if !was {
-			log.Printf("overlay: the slide missed its pace, the overlays appear at once from here")
+		if float64(frames)*40.0 < float64(asked)/1e6 {
+			a.overlayInstant = true
+			log.Printf("overlay: the slide drew %d frames in %.0f ms, the overlays appear at once from here", frames, float64(asked)/1e6)
 		}
 	})
 	ui.Watch(func() struct{ open, still bool } {

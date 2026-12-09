@@ -38,8 +38,9 @@ type mobileOverlayMotion struct {
 	// slideStart times one slide, slideAsked holds the pace it was
 	// asked for: a device that runs past its own pace (by an eighth)
 	// shortens its slides, then shows them at once.
-	slideStart time.Time
-	slideAsked time.Duration
+	slideStart  time.Time
+	slideAsked  time.Duration
+	slideFrames int
 }
 
 func (m *mobileUI) init() {
