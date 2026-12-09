@@ -5,14 +5,26 @@ package app
 import (
 	sty "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"runtime"
 	"time"
 )
 
 // Each overlay keeps its mounted contents while closing. Only its pose and
 // scrim opacity change during the animation.
+// overlayDuration is how long an overlay's slide lasts. On the phone the
+// slide draws whole windows at the GPU's pace, so the longer it runs the
+// more stuttered frames it shows; a short slide shows none of them, and
+// feels snappier. The desktop keeps the long, graceful slide.
+func (a *app) overlayDuration() time.Duration {
+	if mobileShell && runtime.GOOS == "android" {
+		return 140 * time.Millisecond
+	}
+	return 400 * time.Millisecond
+}
+
 func (a *app) mobileOverlayProgress(state *mobileOverlayMotion, open func() bool) *ui.Animated {
 	c := ui.Current()
-	progress := ui.NewAnimated(0, ui.Animation{Duration: 400 * time.Millisecond, Ease: ui.EaseOut})
+	progress := ui.NewAnimated(0, ui.Animation{Duration: a.overlayDuration(), Ease: ui.EaseOut})
 	ui.Watch(func() struct{ open, still bool } {
 		a.settingsRev.Get()
 		return struct{ open, still bool }{open(), a.lowOverhead() || c.Preferences().ReduceMotion}
@@ -21,7 +33,7 @@ func (a *app) mobileOverlayProgress(state *mobileOverlayMotion, open func() bool
 		if v.still {
 			progress.Jump(b2f(v.open))
 		} else {
-			progress.Animate(b2f(v.open), ui.Animation{Duration: 400 * time.Millisecond, Ease: ui.EaseOut})
+			progress.Animate(b2f(v.open), ui.Animation{Duration: a.overlayDuration(), Ease: ui.EaseOut})
 		}
 	})
 	ui.Watch(progress.Get, func(v, _ float32) { state.progress = v; state.value.Set(v) })
@@ -32,7 +44,7 @@ func (a *app) mobileSheet(height func() float32, content func(*ui.Animated)) {
 	c := ui.Current()
 	m := &a.mobile
 	progress := a.mobileOverlayProgress(&m.sheetMotion, m.sheetOpen.Get)
-	pull := ui.NewAnimated(0, ui.Animation{Duration: 300 * time.Millisecond})
+	pull := ui.NewAnimated(0, ui.Animation{Duration: a.overlayDuration() * 3 / 4})
 	m.sheetMotion.pull = 0
 	ui.Show(func() bool { return m.sheetOpen.Get() || progress.Get() > 0 }, func() {
 		ui.Overlay(func() {
@@ -98,7 +110,7 @@ func (a *app) mobileSheetDrag(handle ui.Element, pull *ui.Animated) {
 				a.mobile.sheetOpen.Set(false)
 			}
 			a.mobile.sheetMotion.pull = 0
-			pull.Animate(0, ui.Animation{Duration: 300 * time.Millisecond})
+			pull.Animate(0, ui.Animation{Duration: a.overlayDuration() * 3 / 4})
 		}
 	})
 }
