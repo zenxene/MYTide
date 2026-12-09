@@ -5,7 +5,6 @@ package app
 import (
 	sty "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"log"
 	"os"
 	"runtime"
 	"time"
@@ -28,7 +27,6 @@ func (a *app) overlayDuration() time.Duration {
 }
 
 func (a *app) mobileOverlayProgress(state *mobileOverlayMotion, open func() bool) *ui.Animated {
-	c := ui.Current()
 	progress := ui.NewAnimated(0, ui.Animation{Duration: a.overlayDuration(), Ease: ui.EaseOut})
 	return progress
 }
