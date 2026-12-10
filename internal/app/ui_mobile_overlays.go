@@ -27,8 +27,38 @@ func (a *app) overlayDuration() time.Duration {
 }
 
 func (a *app) mobileOverlayProgress(state *mobileOverlayMotion, open func() bool) *ui.Animated {
-	progress := ui.NewAnimated(0, ui.Animation{Duration: a.overlayDuration(), Ease: ui.EaseOut})
-	return progress
+	if state.anim != nil {
+		return state.anim
+	}
+	c := ui.Current()
+	// A value made afresh each build sits at 0 for good, because nothing
+	// ever sets it: the panel then keeps its closed pose and never slides
+	// in at all. Make it once, keep it in state, and follow open().
+	anim := ui.NewAnimated(0, ui.Animation{Duration: 400 * time.Millisecond, Ease: ui.EaseOut})
+	state.anim = anim
+	ui.Watch(open, func(open, _ bool) {
+		to := float32(0)
+		if open {
+			to = 1
+		}
+		// The pace is read here, not when the value was made: a device
+		// that proves it cannot animate shows the overlay in one frame,
+		// and it proves that only after the first frames it draws.
+		if d := a.overlayDuration(); d <= time.Millisecond || a.lowOverhead() || c.Preferences().ReduceMotion {
+			anim.Jump(to)
+		} else {
+			anim.Animate(to, ui.Animation{Duration: d, Ease: ui.EaseOut})
+		}
+	})
+	// The status bars tint by the slide, and the tests read its progress:
+	// keep both in step with the value that moves.
+	ui.Watch(func() float32 { return anim.Get() }, func(v, _ float32) {
+		state.progress = v
+		if state.value != nil {
+			state.value.Set(v)
+		}
+	})
+	return anim
 }
 
 func (a *app) mobileSheet(height func() float32, content func(*ui.Animated)) {

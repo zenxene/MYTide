@@ -66,11 +66,14 @@ func (r *windowRenderer) Render(s *scene.Scene) error {
 	// the draws of the next one, waiting for the GPU there. Measured on
 	// eglSwapBuffers only, a phone whose frames take 60 ms reported swaps of
 	// 1.4 ms, never counted as slow, and kept animating overlays at the pace
-	// it could not keep. The device's own verdict: of the last ten presents,
-	// three or more past 40 ms mean the GPU cannot keep the animation pace
-	// (a healthy one keeps every present inside the vsync), so MYGO_SLOW_GPU
-	// asks the app to show overlays in one frame. A stray fast present does
-	// not reset the count: the wait comes and goes with the vsync.
+	// it could not keep. The device's own verdict: three presents past 40 ms
+	// of the last ten mean the GPU cannot keep the animation pace (a healthy
+	// one keeps every present inside the vsync), so MYGO_SLOW_GPU asks the
+	// app to show overlays in one frame. It is reached after four presents,
+	// not ten: an idle app draws only what it is asked to, so waiting for
+	// ten would leave the first taps stuttering on exactly the devices this
+	// is for. A stray fast present does not reset the count: the wait comes
+	// and goes with the vsync.
 	swapStart := time.Now()
 	err := r.w.Swap()
 	swap := time.Since(swapStart)
@@ -89,9 +92,9 @@ func (r *windowRenderer) Render(s *scene.Scene) error {
 			slow++
 		}
 	}
-	if len(swaps) == 10 && slow >= 3 && os.Getenv("MYGO_SLOW_GPU") != "1" {
+	if len(swaps) >= 4 && slow >= 3 && os.Getenv("MYGO_SLOW_GPU") != "1" {
 		os.Setenv("MYGO_SLOW_GPU", "1")
-		log.Printf("mygo: %d of the last 10 presents past 40 ms; overlays appear at once on this device", slow)
+		log.Printf("mygo: %d of the last %d presents past 40 ms; overlays appear at once on this device", slow, len(swaps))
 	}
 	return err
 }

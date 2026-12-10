@@ -35,6 +35,10 @@ type mobileOverlayMotion struct {
 	at             time.Time
 	pull           float32
 	value          *ui.Signal[float32]
+	// anim is the slide itself, 0 while the overlay is closed and 1 while
+	// it is open, made once and kept here: a panel mounted again starts
+	// where the last one ended, and its pose follows this.
+	anim *ui.Animated
 	// slideStart times one slide, slideAsked holds the pace it was
 	// asked for: a device that runs past its own pace (by an eighth)
 	// shortens its slides, then shows them at once.
