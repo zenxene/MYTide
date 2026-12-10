@@ -1008,42 +1008,81 @@ func (r *Renderer) buildScene(s *scene.Scene, b *gpu.Builder) (*scene.Scene, err
 // drawBuilt draws s, built with b (buildScene), into the framebuffer
 // bound, whole or, unless part is nil, only within its rectangles, keeping
 // what the framebuffer holds elsewhere.
-// cullCovered leaves out the batches an opaque full-window batch hides. The
-// cull is the same on every platform, but it changes what is drawn, so it
-// stays where it was measured: the phone, whose GPU fills its frame one
+// cullCovered leaves out the batches an opaque batch drawn later hides. The
+// cull holds on every platform, but it changes what is drawn, so it stays
+// where it was measured: the phone, whose GPU fills its frame one
 // window-sized layer at a time.
 const cullCovered = runtime.GOOS == "android"
 
-// coverStart returns the index of the last batch that draws the whole window
-// opaque, or 0 where none does: every batch before it writes pixels it writes
-// over, since batches draw in order and an opaque one blends nothing.
+// hiddenRects are the rectangles opaque batches draw over, in framebuffer
+// pixels.
+type hiddenRects []hiddenRect
+
+// hiddenRect is one of them.
+type hiddenRect struct{ x0, y0, x1, y1 float32 }
+
+// contains reports whether r covers in whole.
+func (h hiddenRect) contains(in [4]float32) bool {
+	return in[0] >= h.x0 && in[1] >= h.y0 && in[0]+in[2] <= h.x1 && in[1]+in[3] <= h.y1
+}
+
+// covered tells which batches a batch drawn later hides whole: batches draw in
+// order and an opaque one blends nothing, so every pixel a batch before it
+// wrote is a pixel nobody sees.
 //
-// Only a batch of one window-sized rectangle counts. A layer that covers the
-// window is such a rectangle, and anything else (a union of rectangles that
-// happens to cover it) is left alone rather than worked out per frame.
-func (r *Renderer) coverStart(s *scene.Scene, b *gpu.Builder) int {
+// A screen that stacks backgrounds pays for the window once per layer, and a
+// phone that fills its frame pays for that in time: the drawer's frame shaded
+// 4.4 Mpx for a 1.0 Mpx window, two of them the same page background drawn
+// twice. What is left out draws the same picture.
+func (r *Renderer) covered(s *scene.Scene, b *gpu.Builder) []bool {
 	if !cullCovered {
-		return 0
+		return nil
 	}
-	w, h := float32(s.Width), float32(s.Height)
-	start := 0
-	for i := range b.Batches {
+	skip := make([]bool, len(b.Batches))
+	var covers hiddenRects
+	// Walk backwards, so that only batches drawn after the one looked at are
+	// in covers.
+	for i := len(b.Batches) - 1; i >= 0; i-- {
 		bt := &b.Batches[i]
-		if !bt.Opaque || bt.Count == 0 || bt.Effect != nil || bt.Backdrop != 0 || bt.Hole {
+		if bt.Count == 0 || bt.Start >= len(b.Instances) {
 			continue
 		}
-		if bt.Scissor.Left > 0 || bt.Scissor.Top > 0 || bt.Scissor.Right < int32(s.Width) || bt.Scissor.Bottom < int32(s.Height) {
-			continue
-		}
-		for j := bt.Start; j < bt.Start+bt.Count && j < len(b.Instances); j++ {
-			in := b.Instances[j].Rect
-			if in[0] <= 0 && in[1] <= 0 && in[0]+in[2] >= w && in[1]+in[3] >= h {
-				start = i
-				break
+		if len(covers) > 0 {
+			hidden := true
+			for j := bt.Start; j < bt.Start+bt.Count && j < len(b.Instances); j++ {
+				in := b.Instances[j].Rect
+				whole := false
+				for _, c := range covers {
+					if c.contains(in) {
+						whole = true
+						break
+					}
+				}
+				if !whole {
+					hidden = false
+					break
+				}
+			}
+			if hidden {
+				skip[i] = true
+				continue
 			}
 		}
+		// Only a batch of one rectangle, drawn opaque, and not clipped by
+		// its scissor, covers what is under it whole. Anything else is left
+		// alone rather than worked out per frame.
+		if !bt.Opaque || bt.Count != 1 || bt.Effect != nil || bt.Backdrop != 0 || bt.Hole {
+			continue
+		}
+		in := b.Instances[bt.Start].Rect
+		x0, y0 := max(in[0], float32(bt.Scissor.Left)), max(in[1], float32(bt.Scissor.Top))
+		x1, y1 := min(in[0]+in[2], float32(bt.Scissor.Right)), min(in[1]+in[3], float32(bt.Scissor.Bottom))
+		if x1 <= x0 || y1 <= y0 {
+			continue
+		}
+		covers = append(covers, hiddenRect{x0, y0, x1, y1})
 	}
-	return start
+	return skip
 }
 
 func (r *Renderer) drawBuilt(s *scene.Scene, b *gpu.Builder, part *gpu.Part) error {
@@ -1079,14 +1118,11 @@ func (r *Renderer) drawBuilt(s *scene.Scene, b *gpu.Builder, part *gpu.Part) err
 	glBufferData(glArrayBuffer, len(b.Instances)*gpu.InstanceSize, unsafe.Pointer(&b.Instances[0]), glStreamDraw)
 	r.bindState(s)
 	bound, program, hole, blend := uintptr(r.empty), r.program, false, true
-	// Batches before the last opaque one that covers the window are hidden by
-	// it: painter's order draws it over every pixel they wrote, and it blends
-	// nothing, so the pixels they shade are pixels nobody sees. A screen that
-	// stacks backgrounds pays for the window once per layer, which is what a
-	// fill-bound phone spends its frame on (see stats.go); drawing from that
-	// batch on draws the same picture for less.
-	start := r.coverStart(s, b)
-	for i := start; i < len(b.Batches); i++ {
+	skip := r.covered(s, b)
+	for i := range b.Batches {
+		if i < len(skip) && skip[i] {
+			continue
+		}
 		bt := b.Batches[i]
 		sc := bt.Scissor
 		sc.Left, sc.Top = max(sc.Left, 0), max(sc.Top, 0)
