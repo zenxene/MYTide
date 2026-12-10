@@ -5,7 +5,6 @@ package app
 import (
 	sty "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"os"
 	"runtime"
 	"time"
 )
@@ -27,11 +26,14 @@ var scrim = sty.RGBA(0, 0, 0, .52)
 // more stuttered frames it shows; a short slide shows none of them, and
 // feels snappier. The desktop keeps the long, graceful slide.
 func (a *app) overlayDuration() time.Duration {
-	// MYGO_SLOW_GPU is set by the renderer itself, from its own measured
-	// swaps: a GPU that cannot draw a window in 40 ms cannot animate an
-	// overlay, so the overlays appear in one frame on that device alone.
-	if mobileShell && runtime.GOOS == "android" && os.Getenv("MYGO_SLOW_GPU") == "1" {
-		return time.Millisecond // appear at once: one frame, no stutter
+	// A phone shades a shade of a window for every layer of the page: the
+	// drawer's frame shades 4.4 Mpx for a 1.0 Mpx window, and one frame takes
+	// 60-90 ms on this device. A long slide would show a handful of frames
+	// spread over that time, and the panel would be seen creeping in. One
+	// frame instead puts it where the tap asked, on every Android device,
+	// without waiting for a probe to call the GPU slow.
+	if mobileShell && runtime.GOOS == "android" {
+		return time.Millisecond
 	}
 	return 400 * time.Millisecond
 }
