@@ -83,6 +83,9 @@ func (a *app) mobileSheet(height func() float32, content func(*ui.Animated)) {
 	progress := a.mobileOverlayProgress(&m.sheetMotion, m.sheetOpen.Get)
 	pull := ui.NewAnimated(0, ui.Animation{Duration: a.overlayDuration() * 3 / 4})
 	m.sheetMotion.pull = 0
+	// sheetCorner is the sheet's rounded top-corner radius. The scrim reaches
+	// this far under the sheet so the corners are dimmed too.
+	const sheetCorner = float32(28)
 	ui.Show(func() bool { return m.sheetOpen.Get() || progress.Get() > 0 }, func() {
 		start := time.Now()
 		defer func() { probeStep("sheetShow", start) }()
@@ -94,12 +97,12 @@ func (a *app) mobileSheet(height func() float32, content func(*ui.Animated)) {
 			back := ui.Box().Key("mytide-sheet-scrim").Style(sty.Position(sty.Absolute), sty.Top(0), sty.Bottom(0), sty.Left(0), sty.Right(0),
 				sty.Background(sty.Transparent)).Modal().OnClick(func() { m.sheetOpen.Set(false) })
 			back.Children(func() {
-				// The scrim stops at the sheet's top edge, which the opaque
-				// sheet covers anyway: not drawing behind it halves the
-				// dimmed area.
+				// The scrim reaches under the sheet's rounded top corners:
+				// the sheet is opaque and covers the overlap, but rounding
+				// left gaps at both corners where the main page showed.
 				ui.Box().Style(sty.Position(sty.Absolute), sty.Top(func() float32 { return c.SafeArea().Get().Top }), sty.Left(0), sty.Right(0),
 					sty.Bottom(func() float32 {
-						v := h()*progress.Get() - pull.Get()
+						v := h()*progress.Get() - pull.Get() - sheetCorner
 						if v < 0 {
 							v = 0
 						}
@@ -108,7 +111,7 @@ func (a *app) mobileSheet(height func() float32, content func(*ui.Animated)) {
 					sty.Background(scrim)).PassThrough(true)
 				h := func() float32 { size := c.Size().Get(); return min(size.Height*.86, height()*size.Height) }
 				panel := ui.Column().Key("mytide-sheet").Style(sty.Position(sty.Absolute), sty.Bottom(0), sty.Left(0), sty.Right(0), sty.Height(h), sty.Overflow(sty.Clip),
-					sty.Background(a.pal.bg), sty.TextColor(a.pal.text), sty.Shadow(sty.BoxShadow{Y: -12, Blur: 44, Color: sty.RGBA(0, 0, 0, .28)}), sty.Radius(28, 28, 0, 0),
+					sty.Background(a.pal.bg), sty.TextColor(a.pal.text), sty.Shadow(sty.BoxShadow{Y: -12, Blur: 44, Color: sty.RGBA(0, 0, 0, .28)}), sty.Radius(sheetCorner, sheetCorner, 0, 0),
 					ui.LivePose(func() sty.Transform { return sty.Transform{Y: h()*(1-progress.Get()) + pull.Get()} })).OnClick(func() {})
 				panel.Children(func() {
 					handle := ui.Box().Key("sheet-grabber").Style(sty.Height(24), sty.NoShrink(true), sty.Align(sty.Center), sty.Justify(sty.Center)).Label(T("Close"))

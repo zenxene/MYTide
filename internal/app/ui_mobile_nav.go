@@ -16,6 +16,9 @@ func (a *app) mobileNavigation() {
 	p := a.pal
 	width := func() float32 { return min(c.Size().Get().Width*.84, 344) }
 	drag := ui.NewSignal(float32(0))
+	// navCorner is the panel's rounded-corner radius. The scrim reaches this
+	// far under the panel so the corners are dimmed too.
+	const navCorner = float32(18)
 	ui.Show(func() bool { return a.mobileNav.Get() || progress.Get() > 0 }, func() {
 		start := time.Now()
 		defer func() { probeStep("navShow", start) }()
@@ -27,12 +30,13 @@ func (a *app) mobileNavigation() {
 				sty.Background(sty.Transparent)).Modal().OnClick(func() { a.mobileNav.Set(false) })
 			backdrop.Children(func() {
 				// The persistent status strip draws its own tint above the safe area.
-				// The scrim stops at the panel's right edge: the panel is
-				// opaque, so the part behind it is never seen, and not
-				// drawing it halves the dimmed area.
+				// The scrim stops just past the panel's rounded corner: the
+				// panel is opaque and covers the overlap, but its corners do
+				// not, so ending the scrim at the panel's straight edge left
+				// the main page showing through each rounded corner.
 				ui.Box().Style(sty.Position(sty.Absolute), sty.Top(func() float32 { return c.SafeArea().Get().Top }), sty.Bottom(0), sty.Right(0),
 					sty.Left(func() float32 {
-						v := width()*progress.Get() + drag.Get()
+						v := width()*progress.Get() + drag.Get() - navCorner
 						if v < 0 {
 							v = 0
 						}
@@ -40,7 +44,7 @@ func (a *app) mobileNavigation() {
 					}),
 					sty.Background(scrim)).PassThrough(true)
 				panel := ui.Column().Key("mobile-nav-panel").Style(sty.Position(sty.Absolute), sty.Top(func() float32 { return c.SafeArea().Get().Top }), sty.Bottom(0), sty.Left(0), sty.Width(width),
-					sty.Padding(10, 12, 4, 12), sty.PaddingBottom(func() float32 { return c.SafeArea().Get().Bottom + 4 }), sty.Background(p.sidebar), sty.TextColor(p.text), sty.Radius(0, 18, 18, 0),
+					sty.Padding(10, 12, 4, 12), sty.PaddingBottom(func() float32 { return c.SafeArea().Get().Bottom + 4 }), sty.Background(p.sidebar), sty.TextColor(p.text), sty.Radius(0, navCorner, navCorner, 0),
 					ui.LivePose(func() sty.Transform { return sty.Transform{X: -width()*(1-progress.Get()) + drag.Get()} })).OnClick(func() {})
 				panel.Draggable(nil, ui.DraggableOptions{Axis: sty.Horizontal, Bounds: &ui.Rect{}, Rigid: true})
 				var start float32
