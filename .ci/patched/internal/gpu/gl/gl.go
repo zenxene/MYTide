@@ -211,7 +211,10 @@ type Renderer struct {
 	pipelines gpu.Pipelines
 	held      bool
 	redrew    redrawn
-	part      gpu.Part
+	// hid counts the batches the last frame left out, being covered by a
+	// batch drawn after them (covered).
+	hid  int
+	part gpu.Part
 }
 
 // redrawn is how much of a frame was drawn.
@@ -1039,6 +1042,7 @@ func (r *Renderer) covered(s *scene.Scene, b *gpu.Builder) []bool {
 		return nil
 	}
 	skip := make([]bool, len(b.Batches))
+	r.hid = 0
 	var covers hiddenRects
 	// Walk backwards, so that only batches drawn after the one looked at are
 	// in covers.
@@ -1065,22 +1069,25 @@ func (r *Renderer) covered(s *scene.Scene, b *gpu.Builder) []bool {
 			}
 			if hidden {
 				skip[i] = true
+				r.hid++
 				continue
 			}
 		}
-		// Only a batch of one rectangle, drawn opaque, and not clipped by
-		// its scissor, covers what is under it whole. Anything else is left
-		// alone rather than worked out per frame.
-		if !bt.Opaque || bt.Count != 1 || bt.Effect != nil || bt.Backdrop != 0 || bt.Hole {
+		// Every instance of a batch drawn opaque covers what is under it
+		// whole, up to its scissor. A batch that draws through an effect or
+		// a backdrop, or one with a hole, covers nothing for certain.
+		if !bt.Opaque || bt.Effect != nil || bt.Backdrop != 0 || bt.Hole {
 			continue
 		}
-		in := b.Instances[bt.Start].Rect
-		x0, y0 := max(in[0], float32(bt.Scissor.Left)), max(in[1], float32(bt.Scissor.Top))
-		x1, y1 := min(in[0]+in[2], float32(bt.Scissor.Right)), min(in[1]+in[3], float32(bt.Scissor.Bottom))
-		if x1 <= x0 || y1 <= y0 {
-			continue
+		for j := bt.Start; j < bt.Start+bt.Count && j < len(b.Instances); j++ {
+			in := b.Instances[j].Rect
+			x0, y0 := max(in[0], float32(bt.Scissor.Left)), max(in[1], float32(bt.Scissor.Top))
+			x1, y1 := min(in[0]+in[2], float32(bt.Scissor.Right)), min(in[1]+in[3], float32(bt.Scissor.Bottom))
+			if x1 <= x0 || y1 <= y0 {
+				continue
+			}
+			covers = append(covers, hiddenRect{x0, y0, x1, y1})
 		}
-		covers = append(covers, hiddenRect{x0, y0, x1, y1})
 	}
 	return skip
 }
@@ -1616,11 +1623,19 @@ func (r *Renderer) Release() {
 func (r *Renderer) FrameInfo() string {
 	switch r.redrew {
 	case redrewPart:
-		return fmt.Sprintf("redrew %s, %s", r.part.String(), r.b.Summary())
+		return fmt.Sprintf("redrew %s, %s%s", r.part.String(), r.b.Summary(), r.hidden())
 	case redrewNothing:
 		return "unchanged"
 	}
-	return r.b.Summary()
+	return r.b.Summary() + r.hidden()
+}
+
+// hidden says how many batches the frame left out as covered, for the log.
+func (r *Renderer) hidden() string {
+	if r.hid == 0 {
+		return ""
+	}
+	return fmt.Sprintf("; %d batches hidden under later ones", r.hid)
 }
 
 // sweep frees the textures of images no frame drew for a while, and
