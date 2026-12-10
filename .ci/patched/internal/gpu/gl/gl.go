@@ -1128,11 +1128,13 @@ func (r *Renderer) drawBuilt(s *scene.Scene, b *gpu.Builder, part *gpu.Part) err
 	if len(b.Instances) == 0 {
 		return nil
 	}
+	// Before the instances go up, and before anything reads their number:
+	// compact rewrites the batches over the ones it keeps.
+	r.compact(s, b)
 	glBindBuffer(glArrayBuffer, r.buf)
 	glBufferData(glArrayBuffer, len(b.Instances)*gpu.InstanceSize, unsafe.Pointer(&b.Instances[0]), glStreamDraw)
 	r.bindState(s)
 	bound, program, hole, blend := uintptr(r.empty), r.program, false, true
-	r.compact(s, b)
 	for i := range b.Batches {
 		bt := b.Batches[i]
 		sc := bt.Scissor
