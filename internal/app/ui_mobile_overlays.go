@@ -30,35 +30,39 @@ func (a *app) mobileOverlayProgress(state *mobileOverlayMotion, open func() bool
 	if state.anim != nil {
 		return state.anim
 	}
-	c := ui.Current()
 	// A value made afresh each build sits at 0 for good, because nothing
-	// ever sets it: the panel then keeps its closed pose and never slides
-	// in at all. Make it once, keep it in state, and follow open().
-	anim := ui.NewAnimated(0, ui.Animation{Duration: 400 * time.Millisecond, Ease: ui.EaseOut})
-	state.anim = anim
-	ui.Watch(open, func(open, _ bool) {
+	// ever sets it: the panel then keeps its closed pose, off the edge,
+	// and never slides in at all. Make it once and keep it in state, so a
+	// panel mounted again starts where the last one ended.
+	state.anim = ui.NewAnimated(0, ui.Animation{Duration: 400 * time.Millisecond, Ease: ui.EaseOut})
+	return state.anim
+}
+
+// mobileOverlayFollow moves an overlay's slide to where open says, and keeps
+// the state the status bars and the tests read in step with it. It is called
+// from the overlay's own body, which is where effects run and re-run as what
+// they read changes.
+func (a *app) mobileOverlayFollow(state *mobileOverlayMotion, anim *ui.Animated, open func() bool) {
+	c := ui.Current()
+	ui.Effect(func() {
 		to := float32(0)
-		if open {
+		if open() {
 			to = 1
 		}
-		// The pace is read here, not when the value was made: a device
-		// that proves it cannot animate shows the overlay in one frame,
-		// and it proves that only after the first frames it draws.
+		// The pace is read here, not when the value was made: a device that
+		// proves it cannot animate shows the overlay in one frame, and it
+		// proves that only after the first frames it draws.
 		if d := a.overlayDuration(); d <= time.Millisecond || a.lowOverhead() || c.Preferences().ReduceMotion {
 			anim.Jump(to)
 		} else {
 			anim.Animate(to, ui.Animation{Duration: d, Ease: ui.EaseOut})
 		}
-	})
-	// The status bars tint by the slide, and the tests read its progress:
-	// keep both in step with the value that moves.
-	ui.Watch(func() float32 { return anim.Get() }, func(v, _ float32) {
+		v := anim.Get()
 		state.progress = v
 		if state.value != nil {
 			state.value.Set(v)
 		}
 	})
-	return anim
 }
 
 func (a *app) mobileSheet(height func() float32, content func(*ui.Animated)) {
@@ -70,6 +74,7 @@ func (a *app) mobileSheet(height func() float32, content func(*ui.Animated)) {
 	ui.Show(func() bool { return m.sheetOpen.Get() || progress.Get() > 0 }, func() {
 		start := time.Now()
 		defer func() { probeStep("sheetShow", start) }()
+		a.mobileOverlayFollow(&m.sheetMotion, progress, m.sheetOpen.Get)
 		ui.Overlay(func() {
 			ui.Shortcut(0, ui.KeyEscape, a.mobileBack)
 			ui.Shortcut(0, ui.KeyBack, a.mobileBack)

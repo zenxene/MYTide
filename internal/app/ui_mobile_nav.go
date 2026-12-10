@@ -19,6 +19,7 @@ func (a *app) mobileNavigation() {
 	ui.Show(func() bool { return a.mobileNav.Get() || progress.Get() > 0 }, func() {
 		start := time.Now()
 		defer func() { probeStep("navShow", start) }()
+		a.mobileOverlayFollow(&a.mobile.navMotion, progress, a.mobileNav.Get)
 		ui.Overlay(func() {
 			ui.Shortcut(0, ui.KeyEscape, a.mobileBack)
 			ui.Shortcut(0, ui.KeyBack, a.mobileBack)
