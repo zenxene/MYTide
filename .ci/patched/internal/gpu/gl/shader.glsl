@@ -532,44 +532,6 @@ float dash(vec2 p, vec4 rect, vec4 w) {
 }
 
 void main() {
-#if defined(PLAIN) || defined(FILL)
-	// A batch of one class (gpu.Class) holds one path only, so a shader
-	// compiled for it leaves the others out. The general shader's chain
-	// of paths costs every pixel the registers of all of them: on a
-	// phone's GPU that, not the pixels, is what a frame spends its time
-	// on, and the plain fills most of a window is made of run here at
-	// what they alone cost.
-	Frame fr = frameOf();
-	vec2 p = vPoint.xy;
-	float outer = localCoverage(p, vRect, vRadii, transformedAA(), fr);
-	float clip = clipCoverage();
-#ifdef PLAIN
-	// ClassPlain is a solid fill at opacity 1: paint() is its color.
-	vec4 pc = premul(vColor);
-	bool borderPaint = false;
-#else
-	vec4 pc = paint(p, vParam, vRect, vColor, vColor2, vGrad);
-	bool borderPaint = modeOf() > 1.5;
-#endif
-	vec4 res = (borderPaint ? premul(vColor) : pc) * outer;
-	vec4 bw = vWidths; // top, right, bottom, left
-	if (any(greaterThan(bw, vec4(0.0)))) {
-		vec4 ir = vec4(vRect.xy + bw.wx, vRect.zw - bw.yz - bw.wx);
-		float innerCov = (ir.z > 0.0 && ir.w > 0.0) ? localCoverage(p, ir, vInner, transformedAA(), fr) : 0.0;
-		float bc = clamp(outer - innerCov, 0.0, 1.0);
-		float dashed = modeOf() - (borderPaint ? 2.0 : 0.0);
-		if (dashed > 0.5) {
-			bc *= dash(p, vRect, bw);
-		}
-		vec4 b = (borderPaint ? pc * vec4(vBorder.rgb * vBorder.a, vBorder.a) : premul(vBorder)) * bc;
-		res = b + res * (1.0 - b.a);
-	}
-	fragColor = res * clip * vOpacity;
-#ifdef DUAL
-	fragAlpha = fragColor.aaaa;
-#endif
-	return;
-#else
 	Frame fr = frameOf();
 	vec2 p = vPoint.xy;
 	vec2 tex = vPoint.zw;
@@ -578,17 +540,29 @@ void main() {
 	vec4 res;
 	float glyphCov = transformedAA() > 0.5 ? localCoverage(p, vRect, vec4(0.0), 1.0, fr) : 1.0;
 	float clip = clipCoverage();
+	// A shader compiled for one class of batches (see PLAIN, FILL and
+	// IMAGE) keeps the paths that class takes and leaves the rest out. A
+	// phone's GPU spends a frame's time on the registers of the paths a
+	// fill never takes, and a window is a million pixels each paying for
+	// all of them; without PLAIN, FILL or IMAGE defined, nothing is left
+	// out and this is the general shader.
 	// The dispatch below is a chain of ifs with early returns, not one else-if chain:
 	// an else-if chain here fails to link in ANGLE's D3D11 backend on Windows (an
 	// empty info log, and every WebGL context in the page is lost; Firefox's headless
 	// build exits at the link). See https://issues.chromium.org/issues/573007971 and
 	// https://bugzilla.mozilla.org/show_bug.cgi?id=2081240. The shape is load-bearing.
+#if !defined(IMAGE)
 	if (kind < 0.5) {
 		float outer = localCoverage(p, vRect, vRadii, transformedAA(), fr);
 		// modeOf(): 1 dashes the border, 2 paints it with the gradient (the
 		// inside with plain color), 3 both.
 		bool borderPaint = modeOf() > 1.5;
+#ifdef PLAIN
+		// ClassPlain is a solid fill at opacity 1: paint() is its color.
+		vec4 pc = premul(vColor);
+#else
 		vec4 pc = paint(p, vParam, vRect, vColor, vColor2, vGrad);
+#endif
 		res = (borderPaint ? premul(vColor) : pc) * outer;
 		vec4 bw = vWidths; // top, right, bottom, left
 		if (any(greaterThan(bw, vec4(0.0)))) {
@@ -608,6 +582,8 @@ void main() {
 #endif
 		return;
 	}
+#endif
+#if !defined(PLAIN) && !defined(FILL) && !defined(IMAGE)
 	if (kind < 1.5 && modeOf() > 0.5) {
 		// An inner shadow: inside the box, what the hole, blurred, leaves.
 		float sigma = vParam;
@@ -650,6 +626,8 @@ void main() {
 #endif
 		return;
 	}
+#endif
+#if !defined(PLAIN) && !defined(FILL)
 	if (kind < 3.5) {
 		res = sampleLocal(uColor, tex, vWidths, transformedAA()) * vColor.a * glyphCov;
 		fragColor = res * clip * vOpacity;
@@ -686,6 +664,8 @@ void main() {
 #endif
 		return;
 	}
+#endif
+#if !defined(PLAIN) && !defined(FILL) && !defined(IMAGE)
 	{
 		vec4 c = paint(p, vParam, vRect, vColor, vColor2, vGrad);
 		vec3 straight = unpremul(c);

@@ -253,6 +253,13 @@ func New() (*Renderer, error) {
 	// Batches separate by class only where the shaders are compiled for one
 	// (see init): elsewhere they join the general class, as before.
 	r.b.Classes = specializeClasses
+	// Opaque fills draw without blending, so a tile-based GPU (Adreno,
+	// Mali) drops the fragments under them before shading them instead of
+	// shading a window's million pixels once per layer over it. Metal and
+	// Vulkan have always set this; GL never did, and paid for every covered
+	// pixel twice. drawBuilt turns blending off for those batches, which
+	// writes the same bytes.
+	r.b.Opaque = specializeClasses
 	// Quads reach a pixel out of their shapes, glyphs half a pixel more, as
 	// they draw at whole pixels.
 	r.diff.Reach = 2
@@ -1025,7 +1032,7 @@ func (r *Renderer) drawBuilt(s *scene.Scene, b *gpu.Builder, part *gpu.Part) err
 	glBindBuffer(glArrayBuffer, r.buf)
 	glBufferData(glArrayBuffer, len(b.Instances)*gpu.InstanceSize, unsafe.Pointer(&b.Instances[0]), glStreamDraw)
 	r.bindState(s)
-	bound, program, hole := uintptr(r.empty), r.program, false
+	bound, program, hole, blend := uintptr(r.empty), r.program, false, true
 	for i, bt := range b.Batches {
 		sc := bt.Scissor
 		sc.Left, sc.Top = max(sc.Left, 0), max(sc.Top, 0)
@@ -1054,11 +1061,26 @@ func (r *Renderer) drawBuilt(s *scene.Scene, b *gpu.Builder, part *gpu.Part) err
 			glActiveTexture(glTexture0 + 3)
 			glBindTexture(glTexture2D, r.backdrop[0].tex)
 			glActiveTexture(glTexture0 + 2)
-			bound, program, hole = uintptr(r.empty), r.program, false
+			bound, program, hole, blend = uintptr(r.empty), r.program, false, true
 		}
 		if bt.Hole != hole {
 			hole = bt.Hole
-			r.blendFunc(hole)
+			if blend {
+				r.blendFunc(hole)
+			}
+		}
+		if wantBlend := !bt.Opaque; wantBlend != blend {
+			// An opaque batch covers every fragment it draws whole, so
+			// blending changes no byte it writes; drawing it unblended
+			// lets a tile-based GPU drop the fragments under it before
+			// shading them (gpu.Builder.Opaque).
+			blend = wantBlend
+			if blend {
+				glEnable(glBlend)
+				r.blendFunc(hole)
+			} else {
+				glDisable(glBlend)
+			}
 		}
 		if want != program {
 			program = want

@@ -49,6 +49,7 @@ type windowRenderer struct {
 }
 
 func (r *windowRenderer) Render(s *scene.Scene) error {
+	start := time.Now()
 	r.w.MakeCurrent()
 	if err := r.Renderer.Render(s); err != nil {
 		return err
@@ -56,19 +57,27 @@ func (r *windowRenderer) Render(s *scene.Scene) error {
 	if !r.Drew() {
 		return nil
 	}
-	// A probe, where MYGO_SWAP_LOG names a file: how long the swap takes,
-	// which is where the GPU's fence and the buffer queue wait, apart
+	// A probe, where MYGO_SWAP_LOG names a file: how long a frame takes to
+	// show, which is where the GPU's fence and the buffer queue wait, apart
 	// from everything else the frame costs. Temporary, measurement only.
-	// The device's own verdict: of the last ten swaps, five or more past
-	// 40 ms mean the GPU cannot keep the animation pace (a healthy one
-	// keeps every swap inside the vsync), so MYGO_SLOW_GPU asks the app
-	// to show overlays in one frame. A stray fast swap does not reset
-	// the count: the wait comes and goes with the vsync.
-	start := time.Now()
+	//
+	// The whole present is what counts, not the swap alone: a driver that
+	// queues a buffer and returns at once spends the frame's time inside
+	// the draws of the next one, waiting for the GPU there. Measured on
+	// eglSwapBuffers only, a phone whose frames take 60 ms reported swaps of
+	// 1.4 ms, never counted as slow, and kept animating overlays at the pace
+	// it could not keep. The device's own verdict: of the last ten presents,
+	// three or more past 40 ms mean the GPU cannot keep the animation pace
+	// (a healthy one keeps every present inside the vsync), so MYGO_SLOW_GPU
+	// asks the app to show overlays in one frame. A stray fast present does
+	// not reset the count: the wait comes and goes with the vsync.
+	swapStart := time.Now()
 	err := r.w.Swap()
+	swap := time.Since(swapStart)
 	took := time.Since(start)
 	if len(swaps) == 0 {
-		log.Printf("mygo: swap probe active, the first swap took %.1f ms", float64(took)/1e6)
+		log.Printf("mygo: swap probe active, the first present took %.1f ms (%.1f of them in the swap)",
+			float64(took)/1e6, float64(swap)/1e6)
 	}
 	swaps = append(swaps, took > 40*time.Millisecond)
 	if len(swaps) > 10 {
@@ -82,7 +91,7 @@ func (r *windowRenderer) Render(s *scene.Scene) error {
 	}
 	if len(swaps) == 10 && slow >= 3 && os.Getenv("MYGO_SLOW_GPU") != "1" {
 		os.Setenv("MYGO_SLOW_GPU", "1")
-		log.Printf("mygo: %d of the last 10 swaps past 40 ms; overlays appear at once on this device", slow)
+		log.Printf("mygo: %d of the last 10 presents past 40 ms; overlays appear at once on this device", slow)
 	}
 	return err
 }
