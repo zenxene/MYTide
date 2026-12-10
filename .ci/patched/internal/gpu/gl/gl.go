@@ -211,10 +211,7 @@ type Renderer struct {
 	pipelines gpu.Pipelines
 	held      bool
 	redrew    redrawn
-	// hid counts the batches the last frame left out, being covered by a
-	// batch drawn after them (covered).
-	hid  int
-	part gpu.Part
+	part      gpu.Part
 }
 
 // redrawn is how much of a frame was drawn.
@@ -1011,101 +1008,6 @@ func (r *Renderer) buildScene(s *scene.Scene, b *gpu.Builder) (*scene.Scene, err
 // drawBuilt draws s, built with b (buildScene), into the framebuffer
 // bound, whole or, unless part is nil, only within its rectangles, keeping
 // what the framebuffer holds elsewhere.
-// cullCovered leaves out the batches an opaque batch drawn later hides. The
-// cull holds on every platform, but it changes what is drawn, so it stays
-// where it was measured: the phone, whose GPU fills its frame one
-// window-sized layer at a time.
-const cullCovered = runtime.GOOS == "android"
-
-// hiddenRects are the rectangles opaque batches draw over, in framebuffer
-// pixels.
-type hiddenRects []hiddenRect
-
-// hiddenRect is one of them.
-type hiddenRect struct{ x0, y0, x1, y1 float32 }
-
-// contains reports whether r covers in whole.
-func (h hiddenRect) contains(in [4]float32) bool {
-	return in[0] >= h.x0 && in[1] >= h.y0 && in[0]+in[2] <= h.x1 && in[1]+in[3] <= h.y1
-}
-
-// compact drops the opaque plain fills a later opaque plain fill covers whole,
-// and returns how many it dropped: instances draw in batch order, then in index
-// order, and
-// an opaque one blends nothing, so every pixel an earlier one wrote is a pixel
-// nobody sees.
-//
-// A screen that stacks backgrounds pays for the window once per layer, and a
-// phone that fills its frame pays for that in time: the drawer's frame shaded
-// 4.4 Mpx for a 1.0 Mpx window, two of them the same page background drawn
-// twice. What is left out draws the same picture.
-func (r *Renderer) compact(s *scene.Scene, b *gpu.Builder) int {
-	r.hid = 0
-	if !cullCovered || len(b.Instances) == 0 {
-		return 0
-	}
-	var covers hiddenRects
-	drop := make([]bool, len(b.Instances))
-	// Backwards, so that only instances drawn later are in covers.
-	for i := len(b.Batches) - 1; i >= 0; i-- {
-		bt := &b.Batches[i]
-		// A glyph instance's rectangle names its place in the atlas, not
-		// on the screen: comparing it with a fill would hide text and
-		// icons. Only plain fills carry rectangles in window coordinates.
-		if bt.Class != gpu.ClassPlain {
-			continue
-		}
-		// An instance covers what is under it whole where its batch draws
-		// opaque, up to the batch's scissor. A batch drawing through an
-		// effect or a backdrop, or one with a hole, covers nothing for
-		// certain.
-		solid := bt.Opaque && bt.Effect == nil && bt.Backdrop == 0 && !bt.Hole
-		for j := bt.Start + bt.Count - 1; j >= bt.Start && j < len(b.Instances); j-- {
-			in := b.Instances[j].Rect
-			hidden := false
-			for _, c := range covers {
-				if c.contains(in) {
-					hidden = true
-					break
-				}
-			}
-			if hidden {
-				drop[j] = true
-				r.hid++
-				continue
-			}
-			if !solid {
-				continue
-			}
-			x0, y0 := max(in[0], float32(bt.Scissor.Left)), max(in[1], float32(bt.Scissor.Top))
-			x1, y1 := min(in[0]+in[2], float32(bt.Scissor.Right)), min(in[1]+in[3], float32(bt.Scissor.Bottom))
-			if x1 > x0 && y1 > y0 {
-				covers = append(covers, hiddenRect{x0, y0, x1, y1})
-			}
-		}
-	}
-	if r.hid == 0 {
-		return 0
-	}
-	// Rewrite the batches over the instances kept. The kept ones are written
-	// no later than they are read, so the filter runs in place.
-	kept := b.Instances[:0]
-	for i := range b.Batches {
-		bt := &b.Batches[i]
-		from, n := bt.Start, bt.Count
-		bt.Start, bt.Count = len(kept), 0
-		for j := from; j < from+n && j < len(b.Instances); j++ {
-			if drop[j] {
-				continue
-			}
-			kept = append(kept, b.Instances[j])
-			bt.Count++
-		}
-	}
-	b.Instances = kept
-	return r.hid
-}
-
 func (r *Renderer) drawBuilt(s *scene.Scene, b *gpu.Builder, part *gpu.Part) error {
 	// The framebuffer drawn into, GTK's, which the passes computing
 	// backdrops leave for their own.
@@ -1135,15 +1037,11 @@ func (r *Renderer) drawBuilt(s *scene.Scene, b *gpu.Builder, part *gpu.Part) err
 	if len(b.Instances) == 0 {
 		return nil
 	}
-	// Before the instances go up, and before anything reads their number:
-	// compact rewrites the batches over the ones it keeps.
-	r.compact(s, b)
 	glBindBuffer(glArrayBuffer, r.buf)
 	glBufferData(glArrayBuffer, len(b.Instances)*gpu.InstanceSize, unsafe.Pointer(&b.Instances[0]), glStreamDraw)
 	r.bindState(s)
 	bound, program, hole, blend := uintptr(r.empty), r.program, false, true
-	for i := range b.Batches {
-		bt := b.Batches[i]
+	for i, bt := range b.Batches {
 		sc := bt.Scissor
 		sc.Left, sc.Top = max(sc.Left, 0), max(sc.Top, 0)
 		sc.Right, sc.Bottom = min(sc.Right, int32(s.Width)), min(sc.Bottom, int32(s.Height))
@@ -1636,19 +1534,11 @@ func (r *Renderer) Release() {
 func (r *Renderer) FrameInfo() string {
 	switch r.redrew {
 	case redrewPart:
-		return fmt.Sprintf("redrew %s, %s%s", r.part.String(), r.b.Summary(), r.hidden())
+		return fmt.Sprintf("redrew %s, %s", r.part.String(), r.b.Summary())
 	case redrewNothing:
 		return "unchanged"
 	}
-	return r.b.Summary() + r.hidden()
-}
-
-// hidden says how many batches the frame left out as covered, for the log.
-func (r *Renderer) hidden() string {
-	if r.hid == 0 {
-		return ""
-	}
-	return fmt.Sprintf("; %d batches hidden under later ones", r.hid)
+	return r.b.Summary()
 }
 
 // sweep frees the textures of images no frame drew for a while, and
