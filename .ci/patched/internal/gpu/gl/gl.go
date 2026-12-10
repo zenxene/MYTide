@@ -1029,67 +1029,74 @@ func (h hiddenRect) contains(in [4]float32) bool {
 	return in[0] >= h.x0 && in[1] >= h.y0 && in[0]+in[2] <= h.x1 && in[1]+in[3] <= h.y1
 }
 
-// covered tells which batches a batch drawn later hides whole: batches draw in
-// order and an opaque one blends nothing, so every pixel a batch before it
-// wrote is a pixel nobody sees.
+// compact drops the instances a later opaque one covers whole, and returns
+// how many it dropped: instances draw in batch order, then in index order, and
+// an opaque one blends nothing, so every pixel an earlier one wrote is a pixel
+// nobody sees.
 //
 // A screen that stacks backgrounds pays for the window once per layer, and a
 // phone that fills its frame pays for that in time: the drawer's frame shaded
 // 4.4 Mpx for a 1.0 Mpx window, two of them the same page background drawn
 // twice. What is left out draws the same picture.
-func (r *Renderer) covered(s *scene.Scene, b *gpu.Builder) []bool {
-	if !cullCovered {
-		return nil
-	}
-	skip := make([]bool, len(b.Batches))
+func (r *Renderer) compact(s *scene.Scene, b *gpu.Builder) int {
 	r.hid = 0
+	if !cullCovered || len(b.Instances) == 0 {
+		return 0
+	}
 	var covers hiddenRects
-	// Walk backwards, so that only batches drawn after the one looked at are
-	// in covers.
+	drop := make([]bool, len(b.Instances))
+	// Backwards, so that only instances drawn later are in covers.
 	for i := len(b.Batches) - 1; i >= 0; i-- {
 		bt := &b.Batches[i]
-		if bt.Count == 0 || bt.Start >= len(b.Instances) {
-			continue
-		}
-		if len(covers) > 0 {
-			hidden := true
-			for j := bt.Start; j < bt.Start+bt.Count && j < len(b.Instances); j++ {
-				in := b.Instances[j].Rect
-				whole := false
-				for _, c := range covers {
-					if c.contains(in) {
-						whole = true
-						break
-					}
-				}
-				if !whole {
-					hidden = false
+		// An instance covers what is under it whole where its batch draws
+		// opaque, up to the batch's scissor. A batch drawing through an
+		// effect or a backdrop, or one with a hole, covers nothing for
+		// certain.
+		solid := bt.Opaque && bt.Effect == nil && bt.Backdrop == 0 && !bt.Hole
+		for j := bt.Start + bt.Count - 1; j >= bt.Start && j < len(b.Instances); j-- {
+			in := b.Instances[j].Rect
+			hidden := false
+			for _, c := range covers {
+				if c.contains(in) {
+					hidden = true
 					break
 				}
 			}
 			if hidden {
-				skip[i] = true
+				drop[j] = true
 				r.hid++
 				continue
 			}
-		}
-		// Every instance of a batch drawn opaque covers what is under it
-		// whole, up to its scissor. A batch that draws through an effect or
-		// a backdrop, or one with a hole, covers nothing for certain.
-		if !bt.Opaque || bt.Effect != nil || bt.Backdrop != 0 || bt.Hole {
-			continue
-		}
-		for j := bt.Start; j < bt.Start+bt.Count && j < len(b.Instances); j++ {
-			in := b.Instances[j].Rect
-			x0, y0 := max(in[0], float32(bt.Scissor.Left)), max(in[1], float32(bt.Scissor.Top))
-			x1, y1 := min(in[0]+in[2], float32(bt.Scissor.Right)), min(in[1]+in[3], float32(bt.Scissor.Bottom))
-			if x1 <= x0 || y1 <= y0 {
+			if !solid {
 				continue
 			}
-			covers = append(covers, hiddenRect{x0, y0, x1, y1})
+			x0, y0 := max(in[0], float32(bt.Scissor.Left)), max(in[1], float32(bt.Scissor.Top))
+			x1, y1 := min(in[0]+in[2], float32(bt.Scissor.Right)), min(in[1]+in[3], float32(bt.Scissor.Bottom))
+			if x1 > x0 && y1 > y0 {
+				covers = append(covers, hiddenRect{x0, y0, x1, y1})
+			}
 		}
 	}
-	return skip
+	if r.hid == 0 {
+		return 0
+	}
+	// Rewrite the batches over the instances kept. The kept ones are written
+	// no later than they are read, so the filter runs in place.
+	kept := b.Instances[:0]
+	for i := range b.Batches {
+		bt := &b.Batches[i]
+		from, n := bt.Start, bt.Count
+		bt.Start, bt.Count = len(kept), 0
+		for j := from; j < from+n && j < len(b.Instances); j++ {
+			if drop[j] {
+				continue
+			}
+			kept = append(kept, b.Instances[j])
+			bt.Count++
+		}
+	}
+	b.Instances = kept
+	return r.hid
 }
 
 func (r *Renderer) drawBuilt(s *scene.Scene, b *gpu.Builder, part *gpu.Part) error {
@@ -1125,11 +1132,8 @@ func (r *Renderer) drawBuilt(s *scene.Scene, b *gpu.Builder, part *gpu.Part) err
 	glBufferData(glArrayBuffer, len(b.Instances)*gpu.InstanceSize, unsafe.Pointer(&b.Instances[0]), glStreamDraw)
 	r.bindState(s)
 	bound, program, hole, blend := uintptr(r.empty), r.program, false, true
-	skip := r.covered(s, b)
+	r.compact(s, b)
 	for i := range b.Batches {
-		if i < len(skip) && skip[i] {
-			continue
-		}
 		bt := b.Batches[i]
 		sc := bt.Scissor
 		sc.Left, sc.Top = max(sc.Left, 0), max(sc.Top, 0)
