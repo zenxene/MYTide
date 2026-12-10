@@ -1029,8 +1029,9 @@ func (h hiddenRect) contains(in [4]float32) bool {
 	return in[0] >= h.x0 && in[1] >= h.y0 && in[0]+in[2] <= h.x1 && in[1]+in[3] <= h.y1
 }
 
-// compact drops the instances a later opaque one covers whole, and returns
-// how many it dropped: instances draw in batch order, then in index order, and
+// compact drops the opaque plain fills a later opaque plain fill covers whole,
+// and returns how many it dropped: instances draw in batch order, then in index
+// order, and
 // an opaque one blends nothing, so every pixel an earlier one wrote is a pixel
 // nobody sees.
 //
@@ -1048,6 +1049,12 @@ func (r *Renderer) compact(s *scene.Scene, b *gpu.Builder) int {
 	// Backwards, so that only instances drawn later are in covers.
 	for i := len(b.Batches) - 1; i >= 0; i-- {
 		bt := &b.Batches[i]
+		// A glyph instance's rectangle names its place in the atlas, not
+		// on the screen: comparing it with a fill would hide text and
+		// icons. Only plain fills carry rectangles in window coordinates.
+		if bt.Class != gpu.ClassPlain {
+			continue
+		}
 		// An instance covers what is under it whole where its batch draws
 		// opaque, up to the batch's scissor. A batch drawing through an
 		// effect or a backdrop, or one with a hole, covers nothing for
