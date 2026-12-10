@@ -86,6 +86,15 @@ func (r *windowRenderer) Render(s *scene.Scene) error {
 	if len(swaps) > 10 {
 		swaps = swaps[len(swaps)-10:]
 	}
+	presents++
+	if presents <= 40 {
+		// Startup is not the app's pace: the first frames carry the
+		// fonts, the shaders and the uploads, and run slow on every
+		// device. Judging them would call a phone slow that keeps up
+		// once it is up, and keep its overlays from animating for the
+		// rest of the session.
+		return err
+	}
 	slow := 0
 	for _, s := range swaps {
 		if s {
@@ -100,6 +109,10 @@ func (r *windowRenderer) Render(s *scene.Scene) error {
 }
 
 var swaps []bool
+
+// presents counts the presents this process made, so that the slow-GPU verdict
+// waits for the app to be up.
+var presents int
 
 func (r *windowRenderer) Release() {
 	r.w.MakeCurrent()

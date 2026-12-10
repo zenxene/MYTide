@@ -10,6 +10,16 @@ import (
 	"time"
 )
 
+// scrim is the dimming an overlay lays over the page: at full strength from
+// the frame it mounts, not faded with the slide.
+//
+// A scrim whose opacity moves changes every pixel of the window on every frame
+// of the slide, so the renderer can redraw nothing less than the whole window
+// per frame, which on the phone costs the frame (see stats.go: a window of
+// fills is 26 ms). Held still, the slide redraws only the band the panel
+// crosses, and stays smooth.
+var scrim = sty.RGBA(0, 0, 0, .52)
+
 // Each overlay keeps its mounted contents while closing. Only its pose and
 // scrim opacity change during the animation.
 // overlayDuration is how long an overlay's slide lasts. On the phone the
@@ -93,7 +103,7 @@ func (a *app) mobileSheet(height func() float32, content func(*ui.Animated)) {
 						}
 						return v
 					}),
-					sty.Background(func() sty.Color { return sty.RGBA(0, 0, 0, .52*progress.Get()) })).PassThrough(true)
+					sty.Background(scrim)).PassThrough(true)
 				h := func() float32 { size := c.Size().Get(); return min(size.Height*.86, height()*size.Height) }
 				panel := ui.Column().Key("mytide-sheet").Style(sty.Position(sty.Absolute), sty.Bottom(0), sty.Left(0), sty.Right(0), sty.Height(h), sty.Overflow(sty.Clip),
 					sty.Background(a.pal.bg), sty.TextColor(a.pal.text), sty.Shadow(sty.BoxShadow{Y: -12, Blur: 44, Color: sty.RGBA(0, 0, 0, .28)}), sty.Radius(28, 28, 0, 0),

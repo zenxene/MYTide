@@ -1,6 +1,10 @@
 package gpu
 
-import "fmt"
+import (
+	"fmt"
+	"sort"
+	"strings"
+)
 
 // Summary describes the last scene built, for logs (MYGO_FRAME_STATS): how
 // many instances in how many batches, how many ops were left out as covered,
@@ -24,11 +28,72 @@ func (b *Builder) Summary() string {
 			areas[bt.Class] += covered(in.Rect, bt.Scissor)
 		}
 	}
-	return fmt.Sprintf("%d instances in %d batches (%d opaque; by class general %d, plain %d, fill %d, shadow %d, glyph %d, subpixel %d, image %d; shaded pixels general %d, plain %d, fill %d, shadow %d, glyph %d, subpixel %d, image %d), %d ops culled, %d opaque cores",
+	return fmt.Sprintf("%d instances in %d batches (%d opaque; by class general %d, plain %d, fill %d, shadow %d, glyph %d, subpixel %d, image %d; shaded pixels general %d, plain %d, fill %d, shadow %d, glyph %d, subpixel %d, image %d), %d ops culled, %d opaque cores%s",
 		len(b.Instances), len(b.Batches), opaque, classes[ClassGeneral], classes[ClassPlain], classes[ClassFill], classes[ClassShadow], classes[ClassGlyph],
 		classes[ClassSubpixel], classes[ClassImage],
 		areas[ClassGeneral], areas[ClassPlain], areas[ClassFill], areas[ClassShadow], areas[ClassGlyph], areas[ClassSubpixel], areas[ClassImage],
-		b.Culled, b.OpaqueCores)
+		b.Culled, b.OpaqueCores, b.bigBatches())
+}
+
+// bigBatches names the batches that shade a large part of the window, largest
+// first: the fills a fill-bound frame spends its time on. A batch under a
+// tenth of the window is left out, and so is the count of the rest.
+func (b *Builder) bigBatches() string {
+	type row struct {
+		i      int
+		area   int64
+		class  Class
+		rect   [4]float32
+		opaque bool
+	}
+	var rows []row
+	var total int64
+	for i := range b.Batches {
+		bt := &b.Batches[i]
+		var a int64
+		for j := bt.Start; j < bt.Start+bt.Count && j < len(b.Instances); j++ {
+			a += covered(b.Instances[j].Rect, bt.Scissor)
+		}
+		total += a
+		if a < 100000 {
+			continue
+		}
+		rows = append(rows, row{i, a, bt.Class, b.Instances[bt.Start].Rect, bt.Opaque})
+	}
+	if len(rows) == 0 {
+		return ""
+	}
+	sort.Slice(rows, func(i, j int) bool { return rows[i].area > rows[j].area })
+	var sb strings.Builder
+	fmt.Fprintf(&sb, "; the %d biggest of %d batches, of %d px shaded", len(rows), len(b.Batches), total)
+	for _, r := range rows {
+		core := ""
+		if r.opaque {
+			core = " opaque"
+		}
+		fmt.Fprintf(&sb, "; #%d %s %.0f,%.0f %.0fx%.0f %dpx%s", r.i, className(r.class),
+			r.rect[0], r.rect[1], r.rect[2], r.rect[3], r.area, core)
+	}
+	return sb.String()
+}
+
+// className names a class as the log spells it.
+func className(c Class) string {
+	switch c {
+	case ClassPlain:
+		return "plain"
+	case ClassFill:
+		return "fill"
+	case ClassShadow:
+		return "shadow"
+	case ClassGlyph:
+		return "glyph"
+	case ClassSubpixel:
+		return "subpixel"
+	case ClassImage:
+		return "image"
+	}
+	return "general"
 }
 
 // covered is how many pixels of the instance rectangle r lie within sc, the

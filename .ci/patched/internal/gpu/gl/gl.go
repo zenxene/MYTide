@@ -1008,6 +1008,44 @@ func (r *Renderer) buildScene(s *scene.Scene, b *gpu.Builder) (*scene.Scene, err
 // drawBuilt draws s, built with b (buildScene), into the framebuffer
 // bound, whole or, unless part is nil, only within its rectangles, keeping
 // what the framebuffer holds elsewhere.
+// cullCovered leaves out the batches an opaque full-window batch hides. The
+// cull is the same on every platform, but it changes what is drawn, so it
+// stays where it was measured: the phone, whose GPU fills its frame one
+// window-sized layer at a time.
+const cullCovered = runtime.GOOS == "android"
+
+// coverStart returns the index of the last batch that draws the whole window
+// opaque, or 0 where none does: every batch before it writes pixels it writes
+// over, since batches draw in order and an opaque one blends nothing.
+//
+// Only a batch of one window-sized rectangle counts. A layer that covers the
+// window is such a rectangle, and anything else (a union of rectangles that
+// happens to cover it) is left alone rather than worked out per frame.
+func (r *Renderer) coverStart(s *scene.Scene, b *gpu.Builder) int {
+	if !cullCovered {
+		return 0
+	}
+	w, h := float32(s.Width), float32(s.Height)
+	start := 0
+	for i := range b.Batches {
+		bt := &b.Batches[i]
+		if !bt.Opaque || bt.Count == 0 || bt.Effect != nil || bt.Backdrop != 0 || bt.Hole {
+			continue
+		}
+		if bt.Scissor.Left > 0 || bt.Scissor.Top > 0 || bt.Scissor.Right < int32(s.Width) || bt.Scissor.Bottom < int32(s.Height) {
+			continue
+		}
+		for j := bt.Start; j < bt.Start+bt.Count && j < len(b.Instances); j++ {
+			in := b.Instances[j].Rect
+			if in[0] <= 0 && in[1] <= 0 && in[0]+in[2] >= w && in[1]+in[3] >= h {
+				start = i
+				break
+			}
+		}
+	}
+	return start
+}
+
 func (r *Renderer) drawBuilt(s *scene.Scene, b *gpu.Builder, part *gpu.Part) error {
 	// The framebuffer drawn into, GTK's, which the passes computing
 	// backdrops leave for their own.
@@ -1041,7 +1079,15 @@ func (r *Renderer) drawBuilt(s *scene.Scene, b *gpu.Builder, part *gpu.Part) err
 	glBufferData(glArrayBuffer, len(b.Instances)*gpu.InstanceSize, unsafe.Pointer(&b.Instances[0]), glStreamDraw)
 	r.bindState(s)
 	bound, program, hole, blend := uintptr(r.empty), r.program, false, true
-	for i, bt := range b.Batches {
+	// Batches before the last opaque one that covers the window are hidden by
+	// it: painter's order draws it over every pixel they wrote, and it blends
+	// nothing, so the pixels they shade are pixels nobody sees. A screen that
+	// stacks backgrounds pays for the window once per layer, which is what a
+	// fill-bound phone spends its frame on (see stats.go); drawing from that
+	// batch on draws the same picture for less.
+	start := r.coverStart(s, b)
+	for i := start; i < len(b.Batches); i++ {
+		bt := b.Batches[i]
 		sc := bt.Scissor
 		sc.Left, sc.Top = max(sc.Left, 0), max(sc.Top, 0)
 		sc.Right, sc.Bottom = min(sc.Right, int32(s.Width)), min(sc.Bottom, int32(s.Height))
