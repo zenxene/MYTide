@@ -54,7 +54,7 @@ jobs:
           grep -q "r.sizes\[program\]" "$dir/internal/gpu/gl/gl.go" || { echo "class programs are never told the frame size"; exit 1; }
           grep -q "the first present took" "$dir/ui/gpu_android.go" || { echo "present probe still times the swap only"; exit 1; }
           grep -q "shaded pixels" "$dir/internal/gpu/stats.go" || { echo "area stats missing"; exit 1; }
-          grep -q "coverStart" "$dir/internal/gpu/gl/gl.go" || { echo "covered batches still drawn"; exit 1; }
+          grep -q "cullCovered" "$dir/internal/gpu/gl/gl.go" || { echo "covered batches still drawn"; exit 1; }
           grep -q "biggest of" "$dir/internal/gpu/stats.go" || { echo "big batch stats missing"; exit 1; }
       - name: Build APK
         shell: bash
