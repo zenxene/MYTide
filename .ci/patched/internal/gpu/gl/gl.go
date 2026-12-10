@@ -188,6 +188,11 @@ type Renderer struct {
 	// the paths their class never takes. A phone's GPU spends a frame's
 	// time on the registers of the paths it does not take.
 	programs [gpu.NumClasses]uint32
+	// sizes holds where each program keeps uSize, the frame's size in
+	// pixels. It is state of a program, not of a frame: the vertex shader
+	// divides by it, so a program that was never told the size draws
+	// nothing at all, and every switch to one has to set it.
+	sizes map[uint32]int32
 
 	// Partial has frames draw only what changed since the last one, into
 	// a framebuffer that keeps what was drawn (between reallocations,
@@ -249,7 +254,7 @@ func New() (*Renderer, error) {
 	if err := load(); err != nil {
 		return nil, err
 	}
-	r := &Renderer{images: map[uint64]*texture{}, context: currentContext()}
+	r := &Renderer{images: map[uint64]*texture{}, sizes: map[uint32]int32{}, context: currentContext()}
 	// Batches separate by class only where the shaders are compiled for one
 	// (see init): elsewhere they join the general class, as before.
 	r.b.Classes = specializeClasses
@@ -323,6 +328,7 @@ func (r *Renderer) init() error {
 	glUniform1i(glGetUniformLocation(r.program, "uStops"), stopsUnit)
 	glUniform1i(glGetUniformLocation(r.program, "uChroma"), chromaUnit)
 	glUseProgram(0)
+	r.sizes[r.program] = r.uSize
 	if r.down, err = passLink(header, "DOWN"); err != nil {
 		return err
 	}
@@ -384,6 +390,7 @@ func (r *Renderer) linkClass(header, define string) (uint32, error) {
 	glUniform1i(glGetUniformLocation(program, "uStops"), stopsUnit)
 	glUniform1i(glGetUniformLocation(program, "uChroma"), chromaUnit)
 	glUseProgram(0)
+	r.sizes[program] = glGetUniformLocation(program, "uSize")
 	return program, nil
 }
 
@@ -407,6 +414,7 @@ func (r *Renderer) effectProgram(e *scene.Effect) *effectProgram {
 	}
 	glUseProgram(p.program)
 	p.uSize = glGetUniformLocation(p.program, "uSize")
+	r.sizes[p.program] = p.uSize
 	glUniform1i(glGetUniformLocation(p.program, "uMask"), 0)
 	glUniform1i(glGetUniformLocation(p.program, "uBackdrop"), 3)
 	glUniform1i(glGetUniformLocation(p.program, "uClipMask"), 4)
@@ -1085,9 +1093,15 @@ func (r *Renderer) drawBuilt(s *scene.Scene, b *gpu.Builder, part *gpu.Part) err
 		if want != program {
 			program = want
 			glUseProgram(program)
-			if bt.Effect != nil {
-				glUniform2f(r.effects[bt.Effect].uSize, float32(s.Width), float32(s.Height))
+			// uSize belongs to the program, so a switch has to set it: the
+			// vertex shader divides by it, and a program that never heard
+			// the frame's size draws nothing at all.
+			loc, ok := r.sizes[program]
+			if !ok {
+				loc = glGetUniformLocation(program, "uSize")
+				r.sizes[program] = loc
 			}
+			glUniform2f(loc, float32(s.Width), float32(s.Height))
 		}
 		if bt.Image != 0 && bt.Image != bound {
 			bound = bt.Image
@@ -1416,6 +1430,7 @@ func or(a, b uint32) uint32 {
 func (r *Renderer) forget() {
 	r.program, r.vao, r.buf, r.empty, r.ubo = 0, 0, 0, 0, 0
 	r.programs = [gpu.NumClasses]uint32{}
+	clear(r.sizes)
 	r.down, r.blur, r.passVAO = passProgram{}, passProgram{}, 0
 	clear(r.effects)
 	r.grab, r.backdrop, r.backdropFB = texture{}, [2]texture{}, [2]uint32{}

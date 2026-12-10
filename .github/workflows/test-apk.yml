@@ -51,6 +51,7 @@ jobs:
           grep -q "classProgram" "$dir/internal/gpu/gl/gl.go" || { echo "class programs not drawn"; exit 1; }
           grep -q "r.b.Opaque = specializeClasses" "$dir/internal/gpu/gl/gl.go" || { echo "opaque cores missing"; exit 1; }
           grep -q "!bt.Opaque" "$dir/internal/gpu/gl/gl.go" || { echo "opaque cores still blended"; exit 1; }
+          grep -q "r.sizes\[program\]" "$dir/internal/gpu/gl/gl.go" || { echo "class programs are never told the frame size"; exit 1; }
           grep -q "the first present took" "$dir/ui/gpu_android.go" || { echo "present probe still times the swap only"; exit 1; }
           grep -q "shaded pixels" "$dir/internal/gpu/stats.go" || { echo "area stats missing"; exit 1; }
       - name: Build APK
