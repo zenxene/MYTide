@@ -1,10 +1,6 @@
 package gpu
 
-import (
-	"fmt"
-	"sort"
-	"strings"
-)
+import "fmt"
 
 // Summary describes the last scene built, for logs (MYGO_FRAME_STATS): how
 // many instances in how many batches, how many ops were left out as covered,
@@ -63,18 +59,22 @@ func (b *Builder) bigBatches() string {
 	if len(rows) == 0 {
 		return ""
 	}
-	sort.Slice(rows, func(i, j int) bool { return rows[i].area > rows[j].area })
-	var sb strings.Builder
-	fmt.Fprintf(&sb, "; the %d biggest of %d batches, of %d px shaded", len(rows), len(b.Batches), total)
+	// Largest first, by insertion: a frame has a handful of them.
+	for i := 1; i < len(rows); i++ {
+		for j := i; j > 0 && rows[j].area > rows[j-1].area; j-- {
+			rows[j], rows[j-1] = rows[j-1], rows[j]
+		}
+	}
+	out := fmt.Sprintf("; the %d biggest of %d batches, of %d px shaded", len(rows), len(b.Batches), total)
 	for _, r := range rows {
 		core := ""
 		if r.opaque {
 			core = " opaque"
 		}
-		fmt.Fprintf(&sb, "; #%d %s %.0f,%.0f %.0fx%.0f %dpx%s", r.i, className(r.class),
+		out += fmt.Sprintf("; #%d %s %.0f,%.0f %.0fx%.0f %dpx%s", r.i, className(r.class),
 			r.rect[0], r.rect[1], r.rect[2], r.rect[3], r.area, core)
 	}
-	return sb.String()
+	return out
 }
 
 // className names a class as the log spells it.
